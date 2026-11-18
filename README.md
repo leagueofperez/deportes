@@ -24,6 +24,10 @@ npm run dev
 
 Open http://localhost:4321/.
 
+## Styling
+
+The page uses Tailwind CSS v4. Its `dark:` utilities and embedded Markdown styles follow the visitor's system color preference automatically.
+
 ## Production
 
 ```bash

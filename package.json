@@ -16,7 +16,9 @@
     "sanitize-html": "^2.18.2"
   },
   "devDependencies": {
-    "@astrojs/netlify": "^8.2.14"
+    "@astrojs/netlify": "^8.2.14",
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   },
   "overrides": {
     "sanitize-html": {

@@ -2,7 +2,7 @@
 
 ## Repository overview
 
-This is a small Astro 7 server-rendered application. The only application route is `src/pages/index.astro`, and it renders fixed header/footer markup around Markdown fetched from a server-configured remote URL.
+This is a small Astro 7 server-rendered application. The only application route is `src/pages/index.astro`, and it renders fixed header/footer markup around Markdown fetched from a server-configured remote URL. Tailwind CSS v4 is processed by the Vite plugin in both deployment configs.
 
 The default production server is configured in `astro.config.mjs` with `output: "server"` and the Node standalone adapter. Builds emit `dist/server/entry.mjs`; `npm run start` runs that entrypoint. Netlify SSR deployment uses `astro.config.netlify.mjs`, the `@astrojs/netlify` adapter, and `netlify.toml`; its build command is `npm run build:netlify`.
 
@@ -19,7 +19,7 @@ The default production server is configured in `astro.config.mjs` with `output: 
 - Preview a build with Astro: `npm run preview`
 - Run the built standalone server: `npm run start`
 
-There is currently no test runner or lint/format script in `package.json`, and no test, lint, or CI configuration in the repository. Do not invent or document a test command; use `npm run build` for the existing validation step. If test tooling is added, run individual tests through that tool's file or name filter rather than adding a package script only for the full suite.
+There is currently no test runner or lint/format script in `package.json`, and no test, lint, or CI configuration in the repository. Do not invent or document a test command; use `npm run build` and `npm run build:netlify` for build validation. If test tooling is added, run individual tests through that tool's file or name filter rather than adding a package script only for the full suite.
 
 ## Runtime configuration
 
@@ -56,7 +56,9 @@ Logging and user-facing error text intentionally differ: unexpected fetch/proces
 
 ## Rendering and styling conventions
 
-- All application markup and page-scoped CSS are currently in `src/pages/index.astro`; there is no component or layout abstraction.
+- The application markup is in `src/pages/index.astro`; shared Tailwind and generated-Markdown styles are in `src/styles/global.css`.
+- Tailwind CSS v4 is imported from `src/styles/global.css` and enabled with `@tailwindcss/vite` in both Astro configs.
+- Use Tailwind `dark:` utilities for the shell. They follow `prefers-color-scheme`; global Markdown selectors in `src/styles/global.css` must also cover the corresponding dark palette because remote generated elements have no Tailwind classes.
 - Render sanitized Markdown only through the `set:html` directive on the `<article>`.
 - Preserve the existing Markdown allowlist and attribute allowlist in `sanitizeHtml` configuration when changing supported HTML. External links are transformed to `target="_blank"` with `rel="noopener noreferrer"`.
 - `sanitize-html` is CommonJS; the npm override keeps `htmlparser2` on its CommonJS-capable 10.x line. Verify sanitizer compatibility before changing or removing that override.
