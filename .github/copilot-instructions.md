@@ -59,6 +59,7 @@ Logging and user-facing error text intentionally differ: unexpected fetch/proces
 - All application markup and page-scoped CSS are currently in `src/pages/index.astro`; there is no component or layout abstraction.
 - Render sanitized Markdown only through the `set:html` directive on the `<article>`.
 - Preserve the existing Markdown allowlist and attribute allowlist in `sanitizeHtml` configuration when changing supported HTML. External links are transformed to `target="_blank"` with `rel="noopener noreferrer"`.
+- `sanitize-html` is CommonJS; the npm override keeps `htmlparser2` on its CommonJS-capable 10.x line. Verify sanitizer compatibility before changing or removing that override.
 - Keep remote HTML restricted to allowed HTTP(S)/mailto schemes.
 - The sticky header, flexible main panel, and footer are part of the fixed shell around the remote content.
 - Astro scoped styles apply by default; use `:global()` for selectors that need to target elements inside globally supplied Markdown HTML.
