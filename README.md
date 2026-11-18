@@ -1,0 +1,76 @@
+# Astro Remote Markdown SSR
+
+An Astro 7 server-rendered page at `/` with fixed header/footer content and remote Markdown fetched and converted to sanitized HTML on each request.
+
+## Requirements
+
+- Node.js 22.23.4 or newer (Astro 7 requirement)
+- npm
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Edit `.env` and set `REMOTE_MARKDOWN_URL` to the raw URL of your Markdown document.
+
+## Run locally
+
+```bash
+npm run dev
+```
+
+Open http://localhost:4321/.
+
+## Production
+
+```bash
+npm run build
+npm run start
+```
+
+The Node adapter emits a standalone server in `dist/`. Set `REMOTE_MARKDOWN_URL` in the production environment before starting the server.
+
+## Request behavior
+
+- The `/` page is rendered on the server (`prerender = false`).
+- The Markdown source is fetched for each page request.
+- `marked` converts Markdown to HTML.
+- `sanitize-html` removes unsafe markup and attributes before HTML is inserted.
+- If fetching or processing fails, the fixed page layout remains available and an error message is shown.
+
+## Security notes
+
+`REMOTE_MARKDOWN_URL` is a server-side configuration value. Do not let visitors supply it directly; doing so could introduce server-side request forgery (SSRF). Prefer a trusted, fixed content host. If the source is private, add authentication to the fetch request using server-side environment variables.
+
+## Versions
+
+- Astro: `^7.4.12`
+- Node adapter: `^11.1.13`
+
+These are the current stable versions used when this project bundle was prepared.
+
+## Render only a Markdown section
+
+Set optional `REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` values to exact
+Markdown lines. The match ignores leading/trailing whitespace, is case-sensitive,
+and includes both boundary lines in the rendered output.
+
+For example, to render from `# Start` through `### step`:
+
+```env
+REMOTE_MARKDOWN_FROM=# Start
+REMOTE_MARKDOWN_TO=### step
+```
+
+You can set only `REMOTE_MARKDOWN_FROM` to render from that marker to the end,
+or only `REMOTE_MARKDOWN_TO` to render from the beginning through that marker.
+If a configured marker is not found, the page shows the existing content error
+rather than silently rendering the wrong section.
+
+This implementation downloads the remote Markdown document and extracts the
+requested section on the server. It is section selection after fetch, not an
+HTTP byte-range request; ordinary Markdown URLs generally do not expose
+heading-aware partial-download endpoints.

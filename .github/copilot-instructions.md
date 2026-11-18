@@ -1,0 +1,66 @@
+# Copilot Instructions
+
+## Repository overview
+
+This is a small Astro 7 server-rendered application. The only application route is `src/pages/index.astro`, and it renders fixed header/footer markup around Markdown fetched from a server-configured remote URL.
+
+The production server is configured in `astro.config.mjs` with `output: "server"` and the Node standalone adapter. Builds emit `dist/server/entry.mjs`; `npm run start` runs that entrypoint.
+
+## Setup and commands
+
+- Requirements: Node.js 22.23.4 or newer and npm.
+- Install dependencies: `npm install` (or `npm ci` for a clean dependency state from `package-lock.json`).
+- Copy the environment template before local development: `cp .env.example .env`.
+- Start the development server: `npm run dev`
+  - Binds to `0.0.0.0`.
+  - Astro's local URL is normally `http://localhost:4321/`.
+- Create a production build: `npm run build`
+- Preview a build with Astro: `npm run preview`
+- Run the built standalone server: `npm run start`
+
+There is currently no test runner or lint/format script in `package.json`, and no test, lint, or CI configuration in the repository. Do not invent or document a test command; use `npm run build` for the existing validation step. If test tooling is added, run individual tests through that tool's file or name filter rather than adding a package script only for the full suite.
+
+## Runtime configuration
+
+Environment variables are read by the server page with `import.meta.env`:
+
+- `REMOTE_MARKDOWN_URL`: required trusted HTTP(S) URL for the Markdown source.
+- `REMOTE_MARKDOWN_TIMEOUT_MS`: fetch timeout in milliseconds; defaults to `8000`.
+- `REMOTE_MARKDOWN_FROM`: optional exact Markdown line where rendering starts.
+- `REMOTE_MARKDOWN_TO`: optional exact Markdown line where rendering ends.
+
+Keep `REMOTE_MARKDOWN_URL` under server-side control. Do not accept it from visitors or request parameters because that creates an SSRF risk. Set production values before starting the server.
+
+`REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` are exact, trimmed, case-sensitive line matches. Boundary lines are included, and one boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
+
+## Request-time data flow
+
+`src/pages/index.astro` is explicitly server rendered with `export const prerender = false`.
+
+For each request:
+
+1. Read and validate `REMOTE_MARKDOWN_URL`.
+2. Fetch the document with an `AbortController` timeout.
+3. Accept only successful HTTP responses.
+4. Optionally extract the requested line-delimited section.
+5. Convert Markdown to HTML with `marked` using GFM and no line-break conversion.
+6. Sanitize generated HTML with `sanitize-html` before injecting it into the page.
+7. Preserve the fixed layout and show a status error if configuration, fetching, extraction, or processing fails.
+
+Logging and user-facing error text intentionally differ: unexpected fetch/process failures are logged to the server console, while the page renders a generic availability message.
+
+## Rendering and styling conventions
+
+- All application markup and page-scoped CSS are currently in `src/pages/index.astro`; there is no component or layout abstraction.
+- Render sanitized Markdown only through the `set:html` directive on the `<article>`.
+- Preserve the existing Markdown allowlist and attribute allowlist in `sanitizeHtml` configuration when changing supported HTML. External links are transformed to `target="_blank"` with `rel="noopener noreferrer"`.
+- Keep remote HTML restricted to allowed HTTP(S)/mailto schemes.
+- The sticky header, flexible main panel, and footer are part of the fixed shell around the remote content.
+- Astro scoped styles apply by default; use `:global()` for selectors that need to target elements inside globally supplied Markdown HTML.
+
+## Change considerations
+
+- Changes to remote fetching belong in `src/pages/index.astro`, at the top frontmatter block before the markup.
+- Keep SSR behavior and per-request fetching intact unless a route is intentionally moved to static/prerendered output.
+- Preserve marker validation: missing start/end markers and an end marker before the start marker must remain explicit errors rather than silently shifting the rendered section.
+- Build and start the standalone output after environment-sensitive changes.
