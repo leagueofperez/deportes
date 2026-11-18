@@ -45,6 +45,33 @@ Set the environment variables in Netlify's site settings and make them available
 
 The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.23.4, as required by Astro 7. The default `npm run build` and `npm run start` continue to use the Node standalone adapter.
 
+## Deploy to Vercel
+
+Import the repository into Vercel and deploy from the repository root. `vercel.json` selects `npm run build:vercel`, which builds with the Astro Vercel adapter configured in `astro.config.vercel.mjs`.
+
+Configure `REMOTE_MARKDOWN_URL` and any optional `REMOTE_MARKDOWN_TIMEOUT_MS`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
+
+## Deploy to Render
+
+Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. Provide the prompted `REMOTE_MARKDOWN_URL`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Render. The optional timeout defaults to `8000` ms.
+
+The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
+
+## Run with Docker
+
+Build and run the standalone Node server as a container:
+
+```bash
+docker build -t astro-remote-markdown-ssr .
+docker run --rm -p 4321:4321 \
+  -e REMOTE_MARKDOWN_URL=https://example.com/content.md \
+  -e 'REMOTE_MARKDOWN_FROM=# Start' \
+  -e 'REMOTE_MARKDOWN_TO=# End' \
+  astro-remote-markdown-ssr
+```
+
+Set optional runtime values through Docker environment variables. Do not copy a local `.env` file into the image; pass secrets only at runtime.
+
 ## Request behavior
 
 - The `/` page is rendered on the server (`prerender = false`).

@@ -4,7 +4,7 @@
 
 This is a small Astro 7 server-rendered application. The only application route is `src/pages/index.astro`, and it renders fixed header/footer markup around Markdown fetched from a server-configured remote URL. Tailwind CSS v4 is processed by the Vite plugin in both deployment configs.
 
-The default production server is configured in `astro.config.mjs` with `output: "server"` and the Node standalone adapter. Builds emit `dist/server/entry.mjs`; `npm run start` runs that entrypoint. Netlify SSR deployment uses `astro.config.netlify.mjs`, the `@astrojs/netlify` adapter, and `netlify.toml`; its build command is `npm run build:netlify`.
+The default production server is configured in `astro.config.mjs` with `output: "server"` and the Node standalone adapter. Builds emit `dist/server/entry.mjs`; `npm run start` runs that entrypoint. Netlify SSR deployment uses `astro.config.netlify.mjs`, the `@astrojs/netlify` adapter, and `netlify.toml`; its build command is `npm run build:netlify`. Vercel SSR deployment uses `astro.config.vercel.mjs`, the `@astrojs/vercel` adapter, and `vercel.json`; its build command is `npm run build:vercel`. Render uses the standalone Node adapter via `render.yaml`; the Docker image also runs this standalone server.
 
 ## Setup and commands
 
@@ -16,10 +16,12 @@ The default production server is configured in `astro.config.mjs` with `output: 
   - Astro's local URL is normally `http://localhost:4321/`.
 - Create a production build: `npm run build`
 - Create a Netlify SSR build: `npm run build:netlify`
+- Create a Vercel SSR build: `npm run build:vercel`
+- Build the production Docker image: `docker build -t astro-remote-markdown-ssr .`
 - Preview a build with Astro: `npm run preview`
 - Run the built standalone server: `npm run start`
 
-There is currently no test runner or lint/format script in `package.json`, and no test, lint, or CI configuration in the repository. Do not invent or document a test command; use `npm run build` and `npm run build:netlify` for build validation. If test tooling is added, run individual tests through that tool's file or name filter rather than adding a package script only for the full suite.
+There is currently no test runner or lint/format script in `package.json`, and no test, lint, or CI configuration in the repository. Do not invent or document a test command; use `npm run build`, `npm run build:netlify`, and `npm run build:vercel` for build validation. If test tooling is added, run individual tests through that tool's file or name filter rather than adding a package script only for the full suite.
 
 ## Runtime configuration
 
@@ -33,6 +35,8 @@ Environment variables are read from `process.env` at request time, with `import.
 Keep `REMOTE_MARKDOWN_URL` under server-side control. Do not accept it from visitors or request parameters because that creates an SSRF risk. Set production values before starting the server.
 
 For Netlify, configure these variables in the site's environment settings with Functions access. Runtime values override any build-time values; deploy again after changing Netlify environment settings. The Netlify deployment uses the Netlify adapter config; the default build remains on the Node adapter.
+
+For Vercel and Render, configure these variables in the project's runtime environment settings. The `render.yaml` Blueprint marks the Markdown URL and section markers for manual configuration. Docker deployments should pass configuration at container runtime.
 
 Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MARKDOWN_FROM="# Start"`). In Netlify settings, enter marker values without surrounding quotes.
 

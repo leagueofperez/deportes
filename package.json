@@ -6,6 +6,7 @@
     "dev": "astro dev --host 0.0.0.0",
     "build": "astro build",
     "build:netlify": "astro build --config astro.config.netlify.mjs",
+    "build:vercel": "astro build --config astro.config.vercel.mjs",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs"
   },
@@ -17,6 +18,7 @@
   },
   "devDependencies": {
     "@astrojs/netlify": "^8.2.14",
+    "@astrojs/vercel": "^11.0.22",
     "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.5"
   },
