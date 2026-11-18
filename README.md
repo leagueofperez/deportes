@@ -33,6 +33,14 @@ npm run start
 
 The Node adapter emits a standalone server in `dist/`. Set `REMOTE_MARKDOWN_URL` in the production environment before starting the server.
 
+## Deploy to Netlify
+
+Connect this repository to Netlify and deploy from the repository root. The included `netlify.toml` selects the Netlify SSR build (`npm run build:netlify`) and publishes `dist/`; the Astro Netlify adapter packages the server-rendered route as a Netlify Function.
+
+Set `REMOTE_MARKDOWN_URL` and any optional `REMOTE_MARKDOWN_TIMEOUT_MS`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Netlify's build environment settings before deploying. These values are read through `import.meta.env` and included in the server bundle at build time, so redeploy after changing them. Keep the Markdown URL server-side and trusted.
+
+The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.23.4, as required by Astro 7. The default `npm run build` and `npm run start` continue to use the Node standalone adapter.
+
 ## Request behavior
 
 - The `/` page is rendered on the server (`prerender = false`).
@@ -61,8 +69,8 @@ and includes both boundary lines in the rendered output.
 For example, to render from `# Start` through `### step`:
 
 ```env
-REMOTE_MARKDOWN_FROM=# Start
-REMOTE_MARKDOWN_TO=### step
+REMOTE_MARKDOWN_FROM="# Start"
+REMOTE_MARKDOWN_TO="### step"
 ```
 
 You can set only `REMOTE_MARKDOWN_FROM` to render from that marker to the end,

@@ -4,7 +4,7 @@
 
 This is a small Astro 7 server-rendered application. The only application route is `src/pages/index.astro`, and it renders fixed header/footer markup around Markdown fetched from a server-configured remote URL.
 
-The production server is configured in `astro.config.mjs` with `output: "server"` and the Node standalone adapter. Builds emit `dist/server/entry.mjs`; `npm run start` runs that entrypoint.
+The default production server is configured in `astro.config.mjs` with `output: "server"` and the Node standalone adapter. Builds emit `dist/server/entry.mjs`; `npm run start` runs that entrypoint. Netlify SSR deployment uses `astro.config.netlify.mjs`, the `@astrojs/netlify` adapter, and `netlify.toml`; its build command is `npm run build:netlify`.
 
 ## Setup and commands
 
@@ -15,6 +15,7 @@ The production server is configured in `astro.config.mjs` with `output: "server"
   - Binds to `0.0.0.0`.
   - Astro's local URL is normally `http://localhost:4321/`.
 - Create a production build: `npm run build`
+- Create a Netlify SSR build: `npm run build:netlify`
 - Preview a build with Astro: `npm run preview`
 - Run the built standalone server: `npm run start`
 
@@ -30,6 +31,10 @@ Environment variables are read by the server page with `import.meta.env`:
 - `REMOTE_MARKDOWN_TO`: optional exact Markdown line where rendering ends.
 
 Keep `REMOTE_MARKDOWN_URL` under server-side control. Do not accept it from visitors or request parameters because that creates an SSRF risk. Set production values before starting the server.
+
+For Netlify, configure these variables in the site's build environment settings before deploying. The Netlify deployment uses the Netlify adapter config; the default build remains on the Node adapter.
+
+Astro reads these values through `import.meta.env`, so Netlify build-time values are included in the server bundle; redeploy after changing them. Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MARKDOWN_FROM="# Start"`).
 
 `REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` are exact, trimmed, case-sensitive line matches. Boundary lines are included, and one boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
 

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
     "build": "astro build",
+    "build:netlify": "astro build --config astro.config.netlify.mjs",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs"
   },
@@ -13,5 +14,8 @@
     "astro": "^7.4.13",
     "marked": "^15.0.0",
     "sanitize-html": "^2.18.2"
-    }
+  },
+  "devDependencies": {
+    "@astrojs/netlify": "^8.2.14"
+  }
 }
