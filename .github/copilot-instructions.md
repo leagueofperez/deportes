@@ -23,7 +23,7 @@ There is currently no test runner or lint/format script in `package.json`, and n
 
 ## Runtime configuration
 
-Environment variables are read by the server page with `import.meta.env`:
+Environment variables are read from `process.env` at request time, with `import.meta.env` as a build-time fallback:
 
 - `REMOTE_MARKDOWN_URL`: required trusted HTTP(S) URL for the Markdown source.
 - `REMOTE_MARKDOWN_TIMEOUT_MS`: fetch timeout in milliseconds; defaults to `8000`.
@@ -32,9 +32,9 @@ Environment variables are read by the server page with `import.meta.env`:
 
 Keep `REMOTE_MARKDOWN_URL` under server-side control. Do not accept it from visitors or request parameters because that creates an SSRF risk. Set production values before starting the server.
 
-For Netlify, configure these variables in the site's build environment settings before deploying. The Netlify deployment uses the Netlify adapter config; the default build remains on the Node adapter.
+For Netlify, configure these variables in the site's environment settings with Functions access. Runtime values override any build-time values; deploy again after changing Netlify environment settings. The Netlify deployment uses the Netlify adapter config; the default build remains on the Node adapter.
 
-Astro reads these values through `import.meta.env`, so Netlify build-time values are included in the server bundle; redeploy after changing them. Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MARKDOWN_FROM="# Start"`).
+Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MARKDOWN_FROM="# Start"`). In Netlify settings, enter marker values without surrounding quotes.
 
 `REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` are exact, trimmed, case-sensitive line matches. Boundary lines are included, and one boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
 

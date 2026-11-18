@@ -4,8 +4,13 @@ import sanitizeHtml from "sanitize-html";
 
 export const prerender = false;
 
-const markdownUrl = import.meta.env.REMOTE_MARKDOWN_URL;
-const timeoutMs = Number(import.meta.env.REMOTE_MARKDOWN_TIMEOUT_MS || 8000);
+const markdownUrl =
+  process.env.REMOTE_MARKDOWN_URL ?? import.meta.env.REMOTE_MARKDOWN_URL;
+const timeoutMs = Number(
+  process.env.REMOTE_MARKDOWN_TIMEOUT_MS ||
+    import.meta.env.REMOTE_MARKDOWN_TIMEOUT_MS ||
+    8000
+);
 
 let renderedMarkdown = "";
 let contentError = "";
@@ -39,10 +44,14 @@ if (!markdownUrl) {
 
       // Optional exact-line delimiters. Both boundary lines are included.
       // Example:
-      // REMOTE_MARKDOWN_FROM=# Start
-      // REMOTE_MARKDOWN_TO=### step
-      const fromMarker = import.meta.env.REMOTE_MARKDOWN_FROM;
-      const toMarker = import.meta.env.REMOTE_MARKDOWN_TO;
+      // REMOTE_MARKDOWN_FROM="# Start"
+      // REMOTE_MARKDOWN_TO="### step"
+      const fromMarker =
+        process.env.REMOTE_MARKDOWN_FROM ??
+        import.meta.env.REMOTE_MARKDOWN_FROM;
+      const toMarker =
+        process.env.REMOTE_MARKDOWN_TO ??
+        import.meta.env.REMOTE_MARKDOWN_TO;
 
       let markdown = sourceMarkdown;
       if (fromMarker || toMarker) {
