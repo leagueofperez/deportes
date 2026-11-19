@@ -1,0 +1,17 @@
+name: astro-remote-markdown-ssr
+
+services:
+  app:
+    container_name: astro-remote-markdown-ssr
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: astro-remote-markdown-ssr
+    ports:
+      - "4321:4321"
+    environment:
+      REMOTE_MARKDOWN_URL: "${REMOTE_MARKDOWN_URL:?Set REMOTE_MARKDOWN_URL in .env or the environment}"
+      REMOTE_MARKDOWN_TIMEOUT_MS: "${REMOTE_MARKDOWN_TIMEOUT_MS:-8000}"
+      REMOTE_MARKDOWN_FROM: "${REMOTE_MARKDOWN_FROM:-}"
+      REMOTE_MARKDOWN_TO: "${REMOTE_MARKDOWN_TO:-}"
+    restart: unless-stopped

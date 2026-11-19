@@ -22,7 +22,16 @@ Edit `.env` and set `REMOTE_MARKDOWN_URL` to the raw URL of your Markdown docume
 npm run dev
 ```
 
-Open http://localhost:4321/.
+Open [http://localhost:4321/](http://localhost:4321/).
+
+## Development checks
+
+```bash
+npm run lint
+npm test
+```
+
+Use `npm run lint:fix` to apply automatic formatting and import-order fixes, and `npm run test:watch` to run Vitest in watch mode.
 
 ## Styling
 
@@ -57,9 +66,29 @@ Create a Render Blueprint from this repository. `render.yaml` configures a nativ
 
 The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
 
+## Run with Docker Compose
+
+The included `compose.yaml` builds the production image and passes the values from `.env` into the container at runtime. Create `.env` from the template if needed, set the Markdown source, and start the stack:
+
+```bash
+cp .env.example .env
+# Edit .env and set REMOTE_MARKDOWN_URL.
+docker compose up --build
+```
+
+Open [http://localhost:4321/](http://localhost:4321/). Stop the stack with `docker compose down`.
+
+The image includes a `HEALTHCHECK` that requests `GET /health`; inspect container health with `docker compose ps`.
+
+Shell environment values take precedence over `.env`; for example:
+
+```bash
+REMOTE_MARKDOWN_URL=https://example.com/content.md docker compose up --build
+```
+
 ## Run with Docker
 
-Build and run the standalone Node server as a container:
+To build and run the image directly instead of using Compose:
 
 ```bash
 docker build -t astro-remote-markdown-ssr .
@@ -74,7 +103,10 @@ Set optional runtime values through Docker environment variables. Do not copy a 
 
 ## Request behavior
 
+Request-time logic lives in `src/lib/remote-markdown.js` (fetching and orchestration) and `src/lib/markdown.js` (section extraction, rendering, and sanitization).
+
 - The `/` page is rendered on the server (`prerender = false`).
+- The `/health` route returns a lightweight, uncached JSON response for container health checks.
 - The Markdown source is fetched for each page request.
 - `marked` converts Markdown to HTML.
 - `sanitize-html` removes unsafe markup and attributes before HTML is inserted.
@@ -86,8 +118,8 @@ Set optional runtime values through Docker environment variables. Do not copy a 
 
 ## Versions
 
-- Astro: `^7.4.12`
-- Node adapter: `^11.1.13`
+- Astro: `^7.4.13`
+- Node adapter: `^11.1.14`
 
 These are the current stable versions used when this project bundle was prepared.
 

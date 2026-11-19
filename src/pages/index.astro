@@ -4,12 +4,19 @@ import { loadRemoteMarkdown } from "../lib/remote-markdown.js";
 
 export const prerender = false;
 
+// Runtime values take precedence so container and platform changes apply
+// without rebuilding; import.meta.env supplies local/build-time fallbacks.
 const { html: renderedMarkdown, error: contentError } =
   await loadRemoteMarkdown({
-    url: import.meta.env.REMOTE_MARKDOWN_URL,
-    timeoutMs: import.meta.env.REMOTE_MARKDOWN_TIMEOUT_MS,
-    fromMarker: import.meta.env.REMOTE_MARKDOWN_FROM,
-    toMarker: import.meta.env.REMOTE_MARKDOWN_TO
+    url:
+      process.env.REMOTE_MARKDOWN_URL ?? import.meta.env.REMOTE_MARKDOWN_URL,
+    timeoutMs:
+      process.env.REMOTE_MARKDOWN_TIMEOUT_MS ??
+      import.meta.env.REMOTE_MARKDOWN_TIMEOUT_MS,
+    fromMarker:
+      process.env.REMOTE_MARKDOWN_FROM ?? import.meta.env.REMOTE_MARKDOWN_FROM,
+    toMarker:
+      process.env.REMOTE_MARKDOWN_TO ?? import.meta.env.REMOTE_MARKDOWN_TO
   });
 ---
 
