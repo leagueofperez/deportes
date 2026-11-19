@@ -40,7 +40,7 @@ For Vercel and Render, configure these variables in the project's runtime enviro
 
 Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MARKDOWN_FROM="# Start"`). In Netlify settings, enter marker values without surrounding quotes.
 
-`REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` are exact, trimmed, case-sensitive line matches. Boundary lines are included, and one boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
+`REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` are exact, trimmed, case-sensitive line matches. The start marker line is included, and the end marker line is excluded. One boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
 
 ## Request-time data flow
 

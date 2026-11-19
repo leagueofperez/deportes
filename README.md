@@ -94,10 +94,11 @@ These are the current stable versions used when this project bundle was prepared
 ## Render only a Markdown section
 
 Set optional `REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` values to exact
-Markdown lines. The match ignores leading/trailing whitespace, is case-sensitive,
-and includes both boundary lines in the rendered output.
+Markdown lines. The match ignores leading/trailing whitespace and is
+case-sensitive. The start marker line is included; the end marker line is
+excluded.
 
-For example, to render from `# Start` through `### step`:
+For example, to render from `# Start` up to (but not including) `### step`:
 
 ```env
 REMOTE_MARKDOWN_FROM="# Start"
@@ -107,7 +108,8 @@ REMOTE_MARKDOWN_TO="### step"
 Quote marker values beginning with `#` in `.env` files; in Netlify's environment settings, enter the value without quotes.
 
 You can set only `REMOTE_MARKDOWN_FROM` to render from that marker to the end,
-or only `REMOTE_MARKDOWN_TO` to render from the beginning through that marker.
+or only `REMOTE_MARKDOWN_TO` to render from the beginning up to (but not
+including) that marker.
 If a configured marker is not found, the page shows the existing content error
 rather than silently rendering the wrong section.
 

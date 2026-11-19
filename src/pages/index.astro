@@ -1,119 +1,16 @@
 ---
 import "../styles/global.css";
-import { marked } from "marked";
-import sanitizeHtml from "sanitize-html";
+import { loadRemoteMarkdown } from "../lib/remote-markdown.js";
 
 export const prerender = false;
 
-const markdownUrl =
-  process.env.REMOTE_MARKDOWN_URL ?? import.meta.env.REMOTE_MARKDOWN_URL;
-const timeoutMs = Number(
-  process.env.REMOTE_MARKDOWN_TIMEOUT_MS ||
-    import.meta.env.REMOTE_MARKDOWN_TIMEOUT_MS ||
-    8000
-);
-
-let renderedMarkdown = "";
-let contentError = "";
-
-if (!markdownUrl) {
-  contentError = "Remote Markdown source is not configured.";
-} else {
-  try {
-    const url = new URL(markdownUrl);
-
-    // Only fetch HTTP(S) sources. Configure REMOTE_MARKDOWN_URL carefully:
-    // it is a server-side URL and should not be controlled by untrusted users.
-    if (!["http:", "https:"].includes(url.protocol)) {
-      throw new Error("Only HTTP and HTTPS Markdown sources are supported.");
-    }
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const response = await fetch(url, {
-        signal: controller.signal,
-        headers: { Accept: "text/markdown, text/plain;q=0.9, */*;q=0.1" }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Markdown source returned HTTP ${response.status}.`);
-      }
-
-      const sourceMarkdown = await response.text();
-
-      // Optional exact-line delimiters. Both boundary lines are included.
-      // Example:
-      // REMOTE_MARKDOWN_FROM="# Start"
-      // REMOTE_MARKDOWN_TO="### step"
-      const fromMarker =
-        process.env.REMOTE_MARKDOWN_FROM ??
-        import.meta.env.REMOTE_MARKDOWN_FROM;
-      const toMarker =
-        process.env.REMOTE_MARKDOWN_TO ??
-        import.meta.env.REMOTE_MARKDOWN_TO;
-
-      let markdown = sourceMarkdown;
-      if (fromMarker || toMarker) {
-        const lines = sourceMarkdown.split(/\r?\n/);
-        const matches = (line, marker) => line.trim() === marker.trim();
-
-        const fromIndex = fromMarker
-          ? lines.findIndex((line) => matches(line, fromMarker))
-          : 0;
-
-        if (fromMarker && fromIndex === -1) {
-          throw new Error(`Start marker not found: ${fromMarker}`);
-        }
-
-        const searchFrom = fromMarker ? fromIndex : 0;
-        const toRelativeIndex = toMarker
-          ? lines.slice(searchFrom).findIndex((line) => matches(line, toMarker))
-          : -1;
-
-        if (toMarker && toRelativeIndex === -1) {
-          throw new Error(`End marker not found: ${toMarker}`);
-        }
-
-        const toIndex = toMarker ? searchFrom + toRelativeIndex : lines.length - 1;
-        if (fromMarker && toMarker && toIndex < fromIndex) {
-          throw new Error("End marker occurs before start marker.");
-        }
-
-        markdown = lines.slice(searchFrom, toIndex + 1).join("\n");
-      }
-
-      const html = await marked.parse(markdown, {
-        gfm: true,
-        breaks: false
-      });
-
-      renderedMarkdown = sanitizeHtml(html, {
-        allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-          "img", "h1", "h2", "h3", "h4", "del", "input"
-        ]),
-        allowedAttributes: {
-          a: ["href", "name", "target", "rel"],
-          img: ["src", "alt", "title", "width", "height"],
-          input: ["type", "checked", "disabled"]
-        },
-        allowedSchemes: ["http", "https", "mailto"],
-        transformTags: {
-          a: sanitizeHtml.simpleTransform("a", {
-            target: "_blank",
-            rel: "noopener noreferrer"
-          })
-        }
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
-  } catch (error) {
-    console.error("Unable to load remote Markdown:", error);
-    contentError = "The remote content is temporarily unavailable. Please try again later.";
-  }
-}
+const { html: renderedMarkdown, error: contentError } =
+  await loadRemoteMarkdown({
+    url: import.meta.env.REMOTE_MARKDOWN_URL,
+    timeoutMs: import.meta.env.REMOTE_MARKDOWN_TIMEOUT_MS,
+    fromMarker: import.meta.env.REMOTE_MARKDOWN_FROM,
+    toMarker: import.meta.env.REMOTE_MARKDOWN_TO
+  });
 ---
 
 <!doctype html>

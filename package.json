@@ -8,7 +8,11 @@
     "build:netlify": "astro build --config astro.config.netlify.mjs",
     "build:vercel": "astro build --config astro.config.vercel.mjs",
     "preview": "astro preview",
-    "start": "node ./dist/server/entry.mjs"
+    "start": "node ./dist/server/entry.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.14",
@@ -19,12 +23,23 @@
   "devDependencies": {
     "@astrojs/netlify": "^8.2.14",
     "@astrojs/vercel": "^11.0.22",
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
-    "tailwindcss": "^4.3.5"
+    "@types/node": "^26.6.6",
+    "eslint": "^10.15.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4.3.5",
+    "vitest": "^5.1.1"
   },
   "overrides": {
     "sanitize-html": {
       "htmlparser2": "10.1.0"
     }
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
   }
 }
