@@ -62,7 +62,7 @@ Configure `REMOTE_MARKDOWN_URL` and any optional `REMOTE_MARKDOWN_TIMEOUT_MS`, `
 
 ## Deploy to Render
 
-Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. Provide the prompted `REMOTE_MARKDOWN_URL`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Render. The optional timeout defaults to `8000` ms.
+Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_MARKDOWN_URL`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Render. The optional timeout defaults to `8000` ms.
 
 The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
 

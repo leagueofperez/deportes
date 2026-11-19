@@ -6,6 +6,8 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm run start
     envVars:
+      - key: HOST
+        value: 0.0.0.0
       - key: REMOTE_MARKDOWN_URL
         sync: false
       - key: REMOTE_MARKDOWN_TIMEOUT_MS

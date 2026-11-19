@@ -45,6 +45,8 @@ For Netlify, configure these variables in the site's environment settings with F
 
 For Vercel and Render, configure these variables in the project's runtime environment settings. The `render.yaml` Blueprint marks the Markdown URL and section markers for manual configuration. Docker deployments should pass configuration at container runtime. `compose.yaml` reads `.env` for interpolation and passes the `REMOTE_MARKDOWN_*` values into the container; shell environment values take precedence over `.env`.
 
+The Astro Node standalone server binds to `localhost` by default. `render.yaml` sets `HOST=0.0.0.0` so Render can detect the port, and `Dockerfile` sets the same value for containers. Keep that binding for any native Node deployment that scans for open ports.
+
 Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MARKDOWN_FROM="# Start"`). In Netlify settings, enter marker values without surrounding quotes.
 
 `REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` are exact, trimmed, case-sensitive line matches. The start marker line is included, and the end marker line is excluded. One boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
