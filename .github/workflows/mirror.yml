@@ -1,0 +1,51 @@
+name: Mirror repository
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-mirror
+  cancel-in-progress: false
+
+
+jobs:
+  mirror:
+    if: ${{ vars.MIRROR_SOURCE_REPOSITORY != '' && github.repository == vars.MIRROR_SOURCE_REPOSITORY }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror all branches and tags
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MIRROR_URL: ${{ secrets.MIRROR_URL }}
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          GIT_TERMINAL_PROMPT: 0
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${MIRROR_URL:-}" ]]; then
+            echo "::error::Repository secret MIRROR_URL is required."
+            exit 1
+          fi
+          if [[ -z "${MIRROR_TOKEN:-}" ]]; then
+            echo "::error::Repository secret MIRROR_TOKEN is required."
+            exit 1
+          fi
+          if [[ "$MIRROR_URL" != https://* ]]; then
+            echo "::error::MIRROR_URL must use HTTPS."
+            exit 1
+          fi
+
+          source_auth="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic ${source_auth}" \
+            clone --mirror "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" mirror.git
+          unset source_auth
+
+          destination_auth="$(printf 'x-access-token:%s' "$MIRROR_TOKEN" | base64 -w0)"
+          git -C mirror.git \
+            -c "http.extraheader=AUTHORIZATION: basic ${destination_auth}" \
+            push --mirror "$MIRROR_URL"
