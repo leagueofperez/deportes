@@ -120,6 +120,13 @@ describe('extractMarkdownSection', () => {
 })
 
 describe('renderMarkdown', () => {
+  it('renders remote H1 headings as subordinate H2 sections', async () => {
+    const html = await renderMarkdown('# Remote heading')
+
+    expect(html).toContain('<h2>Remote heading</h2>')
+    expect(html).not.toContain('<h1>')
+  })
+
   it('renders GFM tables and task lists', async () => {
     const html = await renderMarkdown(
       '- [x] shipped\n\n| Name | Value |\n| --- | --- |\n| one | two |'

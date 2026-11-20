@@ -9,6 +9,7 @@
     "build:vercel": "astro build --config astro.config.vercel.mjs",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs",
+    "assets:generate": "node scripts/generate-assets.js",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
@@ -31,6 +32,7 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4.3.5",
     "vitest": "^5.1.1"
   },

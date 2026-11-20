@@ -15,6 +15,9 @@ cp .env.example .env
 ```
 
 Edit `.env` and set `REMOTE_MARKDOWN_URL` to the raw URL of your Markdown document.
+Set `SITE_URL` to the public HTTP(S) origin of the site (for example,
+`https://sports.example.com`). It is used to generate canonical, Open Graph,
+and JSON-LD URLs; configure the production origin in the deployment runtime.
 
 ## Run locally
 
@@ -37,6 +40,33 @@ Use `npm run lint:fix` to apply automatic formatting and import-order fixes, and
 
 The page uses Tailwind CSS v4. Its `dark:` utilities and embedded Markdown styles follow the visitor's system color preference automatically.
 
+## Branding and metadata
+
+The Spanish page shell describes a general guide to finding sports
+retransmissions through official platforms on mobile, TV, or desktop. The
+remote Markdown remains the page body. The guide does not recommend specific
+services because availability depends on each country's broadcast rights.
+
+Set `SITE_URL` to the public site origin in production. When set, the page
+outputs canonical, Open Graph, social-card, and JSON-LD URLs based on that
+origin rather than the incoming request host. Leave it as the local URL from
+`.env.example` during local development.
+
+Set `TWITTER_SITE` to the site's `@handle` to include the optional
+`twitter:site` attribution. It is omitted until a real account handle is
+configured.
+
+The original favicon and social-card artwork is maintained as SVG in `public/`.
+Regenerate the PNG icons and social image after editing the SVG sources with:
+
+```bash
+npm run assets:generate
+```
+
+The generated browser assets include small favicons, an Apple touch icon,
+Android manifest icons, and a Microsoft tile. `public/manifest.json` and
+`public/browserconfig.xml` reference these files.
+
 ## Production
 
 ```bash
@@ -50,7 +80,7 @@ The Node adapter emits a standalone server in `dist/`. Set `REMOTE_MARKDOWN_URL`
 
 Connect this repository to Netlify and deploy from the repository root. The included `netlify.toml` selects the Netlify SSR build (`npm run build:netlify`) and publishes `dist/`; the Astro Netlify adapter packages the server-rendered route as a Netlify Function.
 
-Set the environment variables in Netlify's site settings and make them available to Functions. Runtime values take precedence; build-time values are used as a fallback. Netlify applies environment changes to functions on the next deploy. Keep the Markdown URL server-side and trusted.
+Set `SITE_URL` to the public site origin, and optionally set `TWITTER_SITE` to the site's `@handle`; also set the remote Markdown variables in Netlify's site settings, making them available to Functions. Runtime values take precedence; build-time values are used as a fallback. Netlify applies environment changes to functions on the next deploy. Keep the Markdown URL server-side and trusted.
 
 The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.23.4, as required by Astro 7. The default `npm run build` and `npm run start` continue to use the Node standalone adapter.
 
@@ -58,13 +88,13 @@ The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.2
 
 Import the repository into Vercel and deploy from the repository root. `vercel.json` selects `npm run build:vercel`, which builds with the Astro Vercel adapter configured in `astro.config.vercel.mjs`.
 
-Configure `REMOTE_MARKDOWN_URL` and any optional `REMOTE_MARKDOWN_TIMEOUT_MS`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
+Configure `SITE_URL`, `REMOTE_MARKDOWN_URL`, and any optional `TWITTER_SITE`, `REMOTE_MARKDOWN_TIMEOUT_MS`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
 
 ## Deploy to Render
 
 Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_MARKDOWN_URL`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Render. The optional timeout defaults to `8000` ms.
 
-The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
+Set the prompted `SITE_URL` to the public origin after creating the Render service. The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
 
 ## Run with Docker Compose
 
@@ -93,6 +123,7 @@ To build and run the image directly instead of using Compose:
 ```bash
 docker build -t astro-remote-markdown-ssr .
 docker run --rm -p 4321:4321 \
+  -e SITE_URL=https://sports.example.com \
   -e REMOTE_MARKDOWN_URL=https://example.com/content.md \
   -e 'REMOTE_MARKDOWN_FROM=# Start' \
   -e 'REMOTE_MARKDOWN_TO=# End' \

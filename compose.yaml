@@ -10,6 +10,8 @@ services:
     ports:
       - "4321:4321"
     environment:
+      SITE_URL: "${SITE_URL:-}"
+      TWITTER_SITE: "${TWITTER_SITE:-}"
       REMOTE_MARKDOWN_URL: "${REMOTE_MARKDOWN_URL:?Set REMOTE_MARKDOWN_URL in .env or the environment}"
       REMOTE_MARKDOWN_TIMEOUT_MS: "${REMOTE_MARKDOWN_TIMEOUT_MS:-8000}"
       REMOTE_MARKDOWN_FROM: "${REMOTE_MARKDOWN_FROM:-}"

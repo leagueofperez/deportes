@@ -86,5 +86,8 @@ export const renderMarkdown = async (markdown) => {
     breaks: false
   })
 
-  return sanitizeHtml(html, SANITIZE_OPTIONS)
+  const sanitizedHtml = sanitizeHtml(html, SANITIZE_OPTIONS)
+
+  // Remote Markdown headings are sections beneath the fixed page-level H1.
+  return sanitizedHtml.replaceAll('<h1>', '<h2>').replaceAll('</h1>', '</h2>')
 }

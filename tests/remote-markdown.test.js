@@ -124,9 +124,9 @@ describe('loadRemoteMarkdown', () => {
     })
 
     expect(result.error).toBe('')
-    expect(result.html).toContain('<h1>Start</h1>')
+    expect(result.html).toContain('<h2>Start</h2>')
     expect(result.html).toContain('<strong>Selected</strong>')
-    expect(result.html).not.toContain('<h1>End</h1>')
+    expect(result.html).not.toContain('<h2>End</h2>')
     expect(result.html).not.toContain('Ignored')
   })
 
