@@ -1,7 +1,9 @@
 ---
 import "../styles/global.css";
 import SiteHead from "../components/SiteHead.astro";
-import RemoteMarkdown from "../components/remotemd.astro";
+import RemoteMarkdown from "../components/RemoteMarkdown.astro";
+// import LocalMarkdown from "../components/LocalMarkdown.astro";
+// import localMarkdown from "../docs/Full-Markdown.md?raw";
 
 export const prerender = false;
 ---
@@ -19,7 +21,10 @@ export const prerender = false;
       </header>
 
       <main class="mx-auto w-full max-w-[900px] flex-1 px-4 py-10">
-        <RemoteMarkdown />
+        <!--
+          <LocalMarkdown markdown={localMarkdown} />
+         -->
+        <RemoteMarkdown source="sports" />
       </main>
 
       <footer class="mt-auto bg-slate-900 text-white dark:bg-slate-950">

@@ -9,6 +9,9 @@ services:
     image: astro-remote-markdown-ssr
     ports:
       - "4321:4321"
+    env_file:
+      - path: .env
+        required: false
     environment:
       SITE_URL: "${SITE_URL:-}"
       TWITTER_SITE: "${TWITTER_SITE:-}"
@@ -16,4 +19,5 @@ services:
       REMOTE_MARKDOWN_TIMEOUT_MS: "${REMOTE_MARKDOWN_TIMEOUT_MS:-8000}"
       REMOTE_MARKDOWN_FROM: "${REMOTE_MARKDOWN_FROM:-}"
       REMOTE_MARKDOWN_TO: "${REMOTE_MARKDOWN_TO:-}"
+      REMOTE_MARKDOWN_SOURCES: "${REMOTE_MARKDOWN_SOURCES:-}"
     restart: unless-stopped

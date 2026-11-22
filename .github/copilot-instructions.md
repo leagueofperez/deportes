@@ -2,7 +2,7 @@
 
 ## Repository overview
 
-This is a small Astro 7 server-rendered application. The main application route is `src/pages/index.astro`, and it renders fixed header/footer markup around Markdown fetched from a server-configured remote URL. `src/pages/health.js` provides a lightweight `GET /health` endpoint for container health checks. Request-time logic is split between `src/lib/remote-markdown.js` (fetching, timeout, error handling) and `src/lib/markdown.js` (section extraction, Markdown rendering, sanitization). Tailwind CSS v4 is processed by the Vite plugin in all Astro configs.
+This is a small Astro 7 server-rendered application. The main application route is `src/pages/index.astro`, and it renders fixed header/footer markup around Markdown fetched from server-configured remote sources. `src/pages/health.js` provides a lightweight `GET /health` endpoint for container health checks. Request-time logic is split between `src/lib/remote-markdown-config.js` (source configuration), `src/lib/remote-markdown-fetch.js` (HTTP fetching and timeouts), `src/lib/remote-markdown.js` (orchestration and errors), and `src/lib/markdown.js` (section extraction, rendering, and sanitization). Tailwind CSS v4 is processed by the Vite plugin in all Astro configs.
 
 The default production server is configured in `astro.config.mjs` with `output: "server"` and the Node standalone adapter. Builds emit `dist/server/entry.mjs`; `npm run start` runs that entrypoint. Netlify SSR deployment uses `astro.config.netlify.mjs`, the `@astrojs/netlify` adapter, and `netlify.toml`; its build command is `npm run build:netlify`. Vercel SSR deployment uses `astro.config.vercel.mjs`, the `@astrojs/vercel` adapter, and `vercel.json`; its build command is `npm run build:vercel`. Render uses the standalone Node adapter via `render.yaml`; `Dockerfile` and `compose.yaml` run the same standalone server.
 
@@ -57,8 +57,8 @@ Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MAR
 
 For each request:
 
-1. Read the `REMOTE_MARKDOWN_*` values in `src/pages/index.astro` and call `loadRemoteMarkdown()`.
-2. Validate the URL in `src/lib/remote-markdown.js` and fetch it with an `AbortController` timeout.
+1. `src/components/RemoteMarkdown.astro` resolves the selected server-side source configuration and calls `loadRemoteMarkdown()`.
+2. `src/lib/remote-markdown-fetch.js` validates the URL and fetches it with an `AbortController` timeout.
 3. Accept only successful HTTP responses.
 4. Optionally extract the requested line-delimited section in `src/lib/markdown.js`.
 5. Convert Markdown to HTML with `marked` using GFM and no line-break conversion.
@@ -83,7 +83,7 @@ Logging and user-facing error text intentionally differ: unexpected fetch/proces
 
 ## Change considerations
 
-- Changes to remote fetching and loader errors belong in `src/lib/remote-markdown.js`; section extraction, rendering, and sanitization belong in `src/lib/markdown.js`. Keep `src/pages/index.astro` focused on SSR wiring and markup.
+- Source configuration belongs in `src/lib/remote-markdown-config.js`, HTTP fetching and timeout logic in `src/lib/remote-markdown-fetch.js`, and loader orchestration/errors in `src/lib/remote-markdown.js`. Section extraction, rendering, and sanitization belong in `src/lib/markdown.js`.
 - Keep SSR behavior and per-request fetching intact unless a route is intentionally moved to static/prerendered output.
 - Preserve marker validation: missing start/end markers and an end marker before the start marker must remain explicit errors rather than silently shifting the rendered section.
 - Add or update Vitest coverage in `tests/` for behavior changes, then run `npm run lint` and `npm test`.

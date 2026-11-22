@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  DEFAULT_TIMEOUT_MS,
   ERROR_MESSAGES,
-  fetchMarkdown,
-  loadRemoteMarkdown,
-  parseTimeoutMs
+  loadRemoteMarkdown
 } from '../src/lib/remote-markdown.js'
+import { resolveRemoteMarkdownConfig } from '../src/lib/remote-markdown-config.js'
+import {
+  DEFAULT_TIMEOUT_MS,
+  fetchMarkdown,
+  parseTimeoutMs
+} from '../src/lib/remote-markdown-fetch.js'
 
 const createResponse = (body, { ok = true, status = 200 } = {}) => ({
   ok,
@@ -18,6 +21,162 @@ const createLogger = () => ({ error: vi.fn() })
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe('resolveRemoteMarkdownConfig', () => {
+  it('uses the legacy environment values when no source is specified', () => {
+    expect(
+      resolveRemoteMarkdownConfig(undefined, {
+        runtimeEnv: {
+          REMOTE_MARKDOWN_URL: 'https://runtime.example/content.md',
+          REMOTE_MARKDOWN_FROM: '# Runtime'
+        },
+        buildEnv: {
+          REMOTE_MARKDOWN_URL: 'https://build.example/content.md',
+          REMOTE_MARKDOWN_TIMEOUT_MS: '5000'
+        }
+      })
+    ).toEqual({
+      url: 'https://runtime.example/content.md',
+      timeoutMs: '5000',
+      fromMarker: '# Runtime',
+      toMarker: undefined
+    })
+  })
+
+  it('resolves a named source from the JSON configuration', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            {
+              source: 'sports',
+              url: 'https://sports.example/content.md',
+              timeoutMs: 2500,
+              from: '# Start',
+              to: '# End'
+            }
+          ])
+        }
+      })
+    ).toEqual({
+      url: 'https://sports.example/content.md',
+      timeoutMs: 2500,
+      fromMarker: '# Start',
+      toMarker: '# End'
+    })
+  })
+
+  it('uses the from and to values to select the configured section', async () => {
+    const config = resolveRemoteMarkdownConfig('sports', {
+      runtimeEnv: {
+        REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+          {
+            source: 'sports',
+            url: 'https://sports.example/content.md',
+            from: '# Start',
+            to: '# End'
+          }
+        ])
+      }
+    })
+    const result = await loadRemoteMarkdown({
+      ...config,
+      fetchImpl: vi.fn(async () =>
+        createResponse('# Before\n\n# Start\n\nSelected\n\n# End\n\nAfter')
+      ),
+      logger: createLogger()
+    })
+
+    expect(result.error).toBe('')
+    expect(result.html).toContain('<h2>Start</h2>')
+    expect(result.html).toContain('Selected')
+    expect(result.html).not.toContain('<h2>End</h2>')
+    expect(result.html).not.toContain('After')
+  })
+
+  it('continues to accept marker-named fields in existing map entries', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            {
+              source: 'sports',
+              url: 'https://sports.example/content.md',
+              fromMarker: '# Start',
+              toMarker: '# End'
+            }
+          ])
+        }
+      })
+    ).toMatchObject({
+      fromMarker: '# Start',
+      toMarker: '# End'
+    })
+  })
+
+  it('returns an unconfigured result for a missing named source', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_MARKDOWN_URL: 'https://legacy.example/content.md',
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            { source: 'news', url: 'https://news.example/content.md' }
+          ])
+        }
+      })
+    ).toEqual({
+      url: undefined,
+      timeoutMs: undefined,
+      fromMarker: undefined,
+      toMarker: undefined
+    })
+  })
+
+  it('uses the build-time JSON configuration when runtime config is unset', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        buildEnv: {
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            { source: 'sports', url: 'https://sports.example/content.md' }
+          ])
+        }
+      })
+    ).toEqual({
+      url: 'https://sports.example/content.md',
+      timeoutMs: undefined,
+      fromMarker: undefined,
+      toMarker: undefined
+    })
+  })
+
+  it('rejects invalid source identifiers', () => {
+    expect(() => resolveRemoteMarkdownConfig('../sports')).toThrow(
+      'Remote Markdown source identifiers must begin with a letter and contain only letters, numbers, or underscores.'
+    )
+    expect(() => resolveRemoteMarkdownConfig(null)).toThrow(
+      'Remote Markdown source identifiers must begin with a letter and contain only letters, numbers, or underscores.'
+    )
+  })
+
+  it('rejects malformed or duplicate JSON source entries', () => {
+    expect(() =>
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: { REMOTE_MARKDOWN_SOURCES: '{' }
+      })
+    ).toThrow('REMOTE_MARKDOWN_SOURCES must contain valid JSON.')
+
+    expect(() =>
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            { source: 'sports', url: 'https://one.example/content.md' },
+            { source: 'SPORTS', url: 'https://two.example/content.md' }
+          ])
+        }
+      })
+    ).toThrow('Duplicate source in REMOTE_MARKDOWN_SOURCES: SPORTS')
+  })
 })
 
 describe('parseTimeoutMs', () => {

@@ -134,9 +134,13 @@ Set optional runtime values through Docker environment variables. Do not copy a 
 
 ## Request behavior
 
-The reusable `src/remotemd.astro` component reads the remote Markdown
-configuration, loads the document, and renders the content section. Request-time
-fetching and orchestration live in `src/lib/remote-markdown.js`; section
+The reusable `src/components/RemoteMarkdown.astro` component reads the remote
+Markdown configuration, loads the document, and renders the content section.
+`src/components/LocalMarkdown.astro` renders Markdown text imported locally
+with `?raw`; its optional `fromMarker` and `toMarker` props select a section.
+Remote source configuration is resolved in `src/lib/remote-markdown-config.js`;
+HTTP fetching and timeouts are handled in `src/lib/remote-markdown-fetch.js`.
+Orchestration and loader errors live in `src/lib/remote-markdown.js`; section
 extraction, rendering, and sanitization live in `src/lib/markdown.js`.
 
 - The `/` page is rendered on the server (`prerender = false`).
@@ -146,9 +150,42 @@ extraction, rendering, and sanitization live in `src/lib/markdown.js`.
 - `sanitize-html` removes unsafe markup and attributes before HTML is inserted.
 - If fetching or processing fails, the fixed page layout remains available and an error message is shown.
 
+### Render multiple remote sources
+
+Render the component more than once and assign each instance a source identifier:
+
+```astro
+<RemoteMarkdown source="sports" title="Deportes" />
+<RemoteMarkdown source="news" title="Noticias" />
+```
+
+Configure `REMOTE_MARKDOWN_SOURCES` as a JSON array of source objects. Each
+object requires a unique `source` identifier and a `url`; optional fields are
+`timeoutMs`, `from`, and `to`. The section start is included and the end is
+excluded:
+
+```env
+REMOTE_MARKDOWN_SOURCES='[{"source":"sports","url":"https://sports.example/content.md","timeoutMs":8000,"from":"# Start","to":"# End"},{"source":"news","url":"https://news.example/content.md"}]'
+```
+
+Source identifiers must start with a letter and contain only letters, numbers,
+or underscores. The component reads this configuration on the server; it does
+not accept a URL prop or serialize source URLs into the HTML.
+
+Without a `source` prop, the existing `REMOTE_MARKDOWN_URL` and related
+variables remain in use. A named source with no URL configured shows the
+existing not-configured message instead of falling back to the legacy source.
+For Docker Compose, put the JSON value in `.env`; `compose.yaml` passes it to
+the server container. For hosted deployments, configure
+`REMOTE_MARKDOWN_SOURCES` in the service's server-side environment settings.
+
 ## Security notes
 
-`REMOTE_MARKDOWN_URL` is a server-side configuration value. Do not let visitors supply it directly; doing so could introduce server-side request forgery (SSRF). Prefer a trusted, fixed content host. If the source is private, add authentication to the fetch request using server-side environment variables.
+`REMOTE_MARKDOWN_URL` and URLs in `REMOTE_MARKDOWN_SOURCES` are server-side
+configuration. Do not let visitors supply them directly; doing so could
+introduce server-side request forgery (SSRF). Prefer trusted, fixed content
+hosts. If a source is private, add authentication to the fetch request using
+server-side environment variables.
 
 ## Versions
 

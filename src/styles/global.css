@@ -25,12 +25,14 @@
 
 .markdown-content :is(h1, h2, h3, h4, h5, h6) {
   margin-block: 1.75rem 0.75rem;
+  
   color: var(--markdown-heading);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .markdown-content h1 {
+  text-align: center;
   font-size: 2rem;
   letter-spacing: -0.025em;
 }
