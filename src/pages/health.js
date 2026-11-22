@@ -1,9 +1,5 @@
+import { getHealthResponse } from '../lib/health.js'
+
 export const prerender = false
 
-export const GET = () =>
-  new Response(JSON.stringify({ status: 'ok' }), {
-    headers: {
-      'Cache-Control': 'no-store',
-      'Content-Type': 'application/json'
-    }
-  })
+export const GET = getHealthResponse

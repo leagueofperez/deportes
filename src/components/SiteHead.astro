@@ -1,0 +1,59 @@
+---
+import {
+  getSiteMetadata,
+  getTwitterSite,
+  SITE_DESCRIPTION,
+  SITE_NAME
+} from "../lib/site-metadata.js";
+
+const siteMetadata = getSiteMetadata(
+  process.env.SITE_URL ?? import.meta.env.SITE_URL
+);
+const twitterSite = getTwitterSite(
+  process.env.TWITTER_SITE ?? import.meta.env.TWITTER_SITE
+);
+const pageTitle = `${SITE_NAME} | Retransmisiones deportivas oficiales`;
+---
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content={SITE_DESCRIPTION} />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="msapplication-TileColor" content="#0f172a" />
+  <meta name="msapplication-config" content="/browserconfig.xml" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  {siteMetadata && <link rel="canonical" href={siteMetadata.pageUrl} />}
+  <title>{pageTitle}</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:site_name" content={SITE_NAME} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={SITE_DESCRIPTION} />
+  {siteMetadata && <meta property="og:url" content={siteMetadata.pageUrl} />}
+  {siteMetadata && <meta property="og:image" content={siteMetadata.imageUrl} />}
+  {siteMetadata && <meta property="og:image:width" content="1200" />}
+  {siteMetadata && <meta property="og:image:height" content="630" />}
+  {siteMetadata && (
+    <meta
+      property="og:image:alt"
+      content="Deportes en casa: retransmisiones deportivas oficiales desde cualquier pantalla"
+    />
+  )}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={pageTitle} />
+  <meta name="twitter:description" content={SITE_DESCRIPTION} />
+  {twitterSite && <meta name="twitter:site" content={twitterSite} />}
+  {siteMetadata && <meta name="twitter:image" content={siteMetadata.imageUrl} />}
+  {siteMetadata && (
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(siteMetadata.jsonLd)}
+    />
+  )}
+</head>

@@ -134,7 +134,10 @@ Set optional runtime values through Docker environment variables. Do not copy a 
 
 ## Request behavior
 
-Request-time logic lives in `src/lib/remote-markdown.js` (fetching and orchestration) and `src/lib/markdown.js` (section extraction, rendering, and sanitization).
+The reusable `src/remotemd.astro` component reads the remote Markdown
+configuration, loads the document, and renders the content section. Request-time
+fetching and orchestration live in `src/lib/remote-markdown.js`; section
+extraction, rendering, and sanitization live in `src/lib/markdown.js`.
 
 - The `/` page is rendered on the server (`prerender = false`).
 - The `/health` route returns a lightweight, uncached JSON response for container health checks.
