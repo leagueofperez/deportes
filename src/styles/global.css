@@ -5,13 +5,13 @@
 }
 
 .markdown-content {
-  --markdown-text: var(--color-slate-700);
-  --markdown-heading: var(--color-slate-950);
-  --markdown-muted: var(--color-slate-600);
-  --markdown-border: var(--color-slate-300);
-  --markdown-code-bg: var(--color-slate-100);
-  --markdown-inline-code-bg: var(--color-slate-200);
-  --markdown-link: var(--color-blue-700);
+  --markdown-text: #1f2328;
+  --markdown-heading: #1f2328;
+  --markdown-muted: #656d76;
+  --markdown-border: #d1d9e0;
+  --markdown-code-bg: #f6f8fa;
+  --markdown-inline-code-bg: #afb8c133;
+  --markdown-link: #0969da;
   color: var(--markdown-text);
 }
 
@@ -25,7 +25,7 @@
 
 .markdown-content :is(h1, h2, h3, h4, h5, h6) {
   margin-block: 1.75rem 0.75rem;
-  
+
   color: var(--markdown-heading);
   font-weight: 700;
   line-height: 1.25;
@@ -144,12 +144,12 @@
 
 @media (prefers-color-scheme: dark) {
   .markdown-content {
-    --markdown-text: var(--color-slate-300);
-    --markdown-heading: var(--color-slate-100);
-    --markdown-muted: var(--color-slate-400);
-    --markdown-border: var(--color-slate-700);
-    --markdown-code-bg: var(--color-slate-950);
-    --markdown-inline-code-bg: var(--color-slate-800);
-    --markdown-link: var(--color-sky-300);
+    --markdown-text: #e6edf3;
+    --markdown-heading: #f0f6fc;
+    --markdown-muted: #8d96a0;
+    --markdown-border: #3d444d;
+    --markdown-code-bg: #151b23;
+    --markdown-inline-code-bg: #6e768166;
+    --markdown-link: #4493f8;
   }
 }

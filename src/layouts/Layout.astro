@@ -7,19 +7,19 @@ import SiteHead from "../components/SiteHead.astro";
 <html lang="es">
   <SiteHead />
   <body>
-    <div class="flex min-h-screen flex-col bg-slate-50 font-sans leading-relaxed text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
-      <header class="sticky top-0 z-10 bg-slate-900 text-white dark:bg-slate-950">
+    <div class="flex min-h-screen flex-col bg-slate-50 font-sans leading-relaxed text-black antialiased dark:bg-slate-950 dark:text-white">
+      <header class="text-black bg-white dark:bg-slate-950">
         <div class="flex min-h-16 w-full items-center justify-between gap-4 px-4 max-[520px]:flex-col max-[520px]:items-start max-[520px]:justify-center max-[520px]:py-3">
-          <a class="font-bold text-white no-underline" href="/">Deportes en casa</a>
-          <span class="text-sm text-slate-300">Retransmisiones deportivas en plataformas oficiales</span>
+          <a class="font-bold text-black dark:text-white no-underline" href="/">Deportes en casa</a>
+          <span class="text-sm text-black dark:text-white">Retransmisiones deportivas en plataformas oficiales</span>
         </div>
       </header>
 
-      <main class="w-full flex-1 px-4 py-10">
+      <main class="w-full bg-white dark:bg-slate-950 text-black flex-1">
         <slot />
       </main>
 
-      <footer class="mt-auto bg-slate-900 text-white dark:bg-slate-950">
+      <footer class="mt-auto bg-white text-black dark:text-white dark:bg-slate-950">
         <div class="flex min-h-16 w-full items-center justify-between gap-4 px-4 text-sm max-[520px]:flex-col max-[520px]:items-start max-[520px]:justify-center max-[520px]:py-3">
           <span>Guía informativa: consulta siempre las opciones oficiales disponibles en tu país.</span>
           <span>© {new Date().getFullYear()} Deportes en casa</span>
