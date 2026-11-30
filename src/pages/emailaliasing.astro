@@ -1,0 +1,15 @@
+---
+import Layout from "../layouts/Layout.astro";
+import RemoteMarkdown from "../components/RemoteMarkdown.astro";
+// import LocalMarkdown from "../components/LocalMarkdown.astro";
+// import localMarkdown from "../docs/Full-Markdown.md?raw";
+
+export const prerender = false;
+---
+
+<Layout>
+  <!--
+    <LocalMarkdown markdown={localMarkdown} />
+  -->
+  <RemoteMarkdown source="sports" />
+</Layout>
