@@ -1,14 +1,13 @@
 import { readFile } from 'node:fs/promises'
 
-import sharp from 'sharp'
-import { describe, expect, it } from 'vitest'
-
 import {
   getSiteMetadata,
   getTwitterSite,
   SITE_DESCRIPTION,
   SITE_NAME
-} from '../src/lib/site-metadata.js'
+} from '@lib/site-metadata.js'
+import sharp from 'sharp'
+import { describe, expect, it } from 'vitest'
 
 const publicDirectory = new URL('../public/', import.meta.url)
 

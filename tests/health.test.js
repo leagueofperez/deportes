@@ -1,6 +1,5 @@
+import { GET } from '@pages/health.js'
 import { describe, expect, it } from 'vitest'
-
-import { GET } from '../src/pages/health.js'
 
 describe('GET /health', () => {
   it('returns an uncached OK response', async () => {

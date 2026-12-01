@@ -1,9 +1,9 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import TopSection from "../components/TopSection.astro";
-import CenterSection from "../components/CenterSection.astro";
-import BottomSection from "../components/BottomSection.astro";
-import { loadPageContent } from "../lib/remote-content.js";
+import Layout from "@layouts/Layout.astro";
+import TopSection from "@components/TopSection.astro";
+import CenterSection from "@components/CenterSection.astro";
+import BottomSection from "@components/BottomSection.astro";
+import { loadPageContent } from "@lib/remote-content.js";
 
 const content = await loadPageContent("sports", Astro);
 ---

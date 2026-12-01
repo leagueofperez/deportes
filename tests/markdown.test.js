@@ -1,6 +1,5 @@
+import { extractMarkdownSection, renderMarkdown } from '@lib/markdown.js'
 import { describe, expect, it } from 'vitest'
-
-import { extractMarkdownSection, renderMarkdown } from '../src/lib/markdown.js'
 
 const source = [
   '# Intro',

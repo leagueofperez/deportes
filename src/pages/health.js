@@ -1,4 +1,4 @@
-import { getHealthResponse } from '../lib/health.js'
+import { getHealthResponse } from '@lib/health.js'
 
 export const prerender = false
 

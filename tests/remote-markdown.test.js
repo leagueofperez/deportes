@@ -1,15 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-
-import {
-  ERROR_MESSAGES,
-  loadRemoteMarkdown
-} from '../src/lib/remote-markdown.js'
-import { resolveRemoteMarkdownConfig } from '../src/lib/remote-markdown-config.js'
+import { ERROR_MESSAGES, loadRemoteMarkdown } from '@lib/remote-markdown.js'
+import { resolveRemoteMarkdownConfig } from '@lib/remote-markdown-config.js'
 import {
   DEFAULT_TIMEOUT_MS,
   fetchMarkdown,
   parseTimeoutMs
-} from '../src/lib/remote-markdown-fetch.js'
+} from '@lib/remote-markdown-fetch.js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const createResponse = (body, { ok = true, status = 200 } = {}) => ({
   ok,
