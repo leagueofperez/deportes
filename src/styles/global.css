@@ -1,7 +1,13 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
   color-scheme: light dark;
+}
+
+img {
+  border: 3px solid red;
+  display: block;
+  margin: 0 auto;
 }
 
 .markdown-content {

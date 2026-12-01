@@ -1,46 +1,23 @@
 ---
-import { loadRemoteMarkdown } from "../lib/remote-markdown.js";
-import { resolveRemoteMarkdownConfig } from "../lib/remote-markdown-config.js";
-
 interface Props {
-  source?: string;
-  title?: string;
+  /** Result of loadPageContent(), loaded in the page frontmatter. */
+  content: { html: string; error: string };
 }
 
-const {
-  source,
-  title = "Cómo ver deportes en plataformas oficiales desde casa"
-} = Astro.props;
-
-const remoteMarkdownConfig = resolveRemoteMarkdownConfig(source, {
-  runtimeEnv: process.env,
-  buildEnv: {
-    REMOTE_MARKDOWN_URL: import.meta.env.REMOTE_MARKDOWN_URL,
-    REMOTE_MARKDOWN_TIMEOUT_MS: import.meta.env.REMOTE_MARKDOWN_TIMEOUT_MS,
-    REMOTE_MARKDOWN_FROM: import.meta.env.REMOTE_MARKDOWN_FROM,
-    REMOTE_MARKDOWN_TO: import.meta.env.REMOTE_MARKDOWN_TO,
-    REMOTE_MARKDOWN_SOURCES: import.meta.env.REMOTE_MARKDOWN_SOURCES
-  }
-});
-
-const { html: renderedMarkdown, error: contentError } =
-  await loadRemoteMarkdown(remoteMarkdownConfig);
+const { content } = Astro.props;
 ---
 
 <section
   class="min-h-[240px] p-5 sm:p-8 lg:p-10"
   aria-label="Contenido"
 >
-  <h1 class="mb-6 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-    {title}
-  </h1>
   {
-    contentError ? (
+    content.error ? (
       <p class="m-0 text-red-700 dark:text-red-300" role="status">
-        {contentError}
+        {content.error}
       </p>
     ) : (
-      <article class="markdown-content" set:html={renderedMarkdown} />
+      <article class="markdown-content" set:html={content.html} />
     )
   }
 </section>

@@ -1,4 +1,5 @@
 import { extractMarkdownSection, renderMarkdown } from './markdown.js'
+import { resolveRemoteMarkdownConfig } from './remote-markdown-config.js'
 import { fetchMarkdown } from './remote-markdown-fetch.js'
 
 export const ERROR_MESSAGES = Object.freeze({
@@ -7,14 +8,51 @@ export const ERROR_MESSAGES = Object.freeze({
     'The remote content is temporarily unavailable. Please try again later.'
 })
 
+export const DEFAULT_CACHE_TTL_MS = 60_000
+
+// When a refresh fails and stale content is served, retry after this long
+// (capped at the TTL) instead of hammering the remote on every request.
+const STALE_RETRY_MS = 10_000
+
+const cache = new Map() // key -> { html, at }
+const inflight = new Map() // key -> Promise<string>
+
+/** Clear the in-memory cache (useful for tests). */
+export const clearRemoteMarkdownCache = () => {
+  cache.clear()
+  inflight.clear()
+}
+
+/**
+ * Parse a cache TTL. Unlike timeouts, 0 is valid and disables caching.
+ *
+ * @param {string | number | null | undefined} value
+ * @param {number} [fallback]
+ * @returns {number}
+ */
+export const parseCacheTtlMs = (value, fallback = DEFAULT_CACHE_TTL_MS) => {
+  if (value === undefined || value === null || value === '') {
+    return fallback
+  }
+
+  const parsed = Number(value)
+
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
+}
+
 /**
  * Fetch, select, render, and sanitize the remote Markdown document.
+ *
+ * Caching is opt-in at this level (cacheTtlMs defaults to 0). When enabled,
+ * fresh entries are served from memory, concurrent requests share one fetch,
+ * and a failed refresh falls back to the last good content.
  *
  * @param {{
  *   url?: string,
  *   timeoutMs?: number | string,
  *   fromMarker?: string,
  *   toMarker?: string,
+ *   cacheTtlMs?: number | string,
  *   fetchImpl?: typeof fetch,
  *   logger?: { error: (...args: unknown[]) => void }
  * }} [options]
@@ -25,6 +63,7 @@ export const loadRemoteMarkdown = async ({
   timeoutMs,
   fromMarker,
   toMarker,
+  cacheTtlMs = 0,
   fetchImpl = fetch,
   logger = console
 } = {}) => {
@@ -32,21 +71,95 @@ export const loadRemoteMarkdown = async ({
     return { html: '', error: ERROR_MESSAGES.notConfigured }
   }
 
-  try {
-    const sourceMarkdown = await fetchMarkdown(url, {
-      timeoutMs,
-      fetchImpl
-    })
+  const ttl = parseCacheTtlMs(cacheTtlMs, 0)
+  const key = JSON.stringify([url, fromMarker ?? '', toMarker ?? ''])
+  const cached = ttl > 0 ? cache.get(key) : undefined
+
+  if (cached && Date.now() - cached.at < ttl) {
+    return { html: cached.html, error: '' }
+  }
+
+  const fetchAndRender = async () => {
+    const sourceMarkdown = await fetchMarkdown(url, { timeoutMs, fetchImpl })
     const markdown = extractMarkdownSection(sourceMarkdown, {
       fromMarker,
       toMarker
     })
 
-    return { html: await renderMarkdown(markdown), error: '' }
+    return renderMarkdown(markdown)
+  }
+
+  try {
+    let pending = ttl > 0 ? inflight.get(key) : undefined
+
+    if (!pending) {
+      pending = fetchAndRender()
+
+      if (ttl > 0) {
+        inflight.set(key, pending)
+        const cleanup = () => {
+          if (inflight.get(key) === pending) inflight.delete(key)
+        }
+        pending.then(cleanup, cleanup)
+      }
+    }
+
+    const html = await pending
+
+    if (ttl > 0) {
+      cache.set(key, { html, at: Date.now() })
+    }
+
+    return { html, error: '' }
   } catch (error) {
     logger.error('Unable to load remote Markdown:', error)
+
+    if (cached) {
+      // Serve stale content and back off before the next refresh attempt.
+      cache.set(key, {
+        html: cached.html,
+        at: Date.now() - ttl + Math.min(ttl, STALE_RETRY_MS)
+      })
+      return { html: cached.html, error: '' }
+    }
+
     return { html: '', error: ERROR_MESSAGES.unavailable }
   }
+}
+
+/**
+ * Resolve config for a named source and load it. Configuration problems
+ * (e.g. invalid REMOTE_MARKDOWN_SOURCES JSON) are logged and reported as
+ * "not configured" rather than crashing the page.
+ *
+ * @param {string} [source]
+ * @param {{
+ *   runtimeEnv?: Record<string, string | undefined>,
+ *   buildEnv?: Record<string, string | undefined>,
+ *   fetchImpl?: typeof fetch,
+ *   logger?: { error: (...args: unknown[]) => void }
+ * }} [options]
+ * @returns {Promise<{ html: string, error: string }>}
+ */
+export const loadRemoteMarkdownSource = async (
+  source,
+  { runtimeEnv = {}, buildEnv = {}, fetchImpl, logger = console } = {}
+) => {
+  let config
+
+  try {
+    config = resolveRemoteMarkdownConfig(source, { runtimeEnv, buildEnv })
+  } catch (error) {
+    logger.error('Invalid remote Markdown configuration:', error)
+    return { html: '', error: ERROR_MESSAGES.notConfigured }
+  }
+
+  const cacheTtlMs = parseCacheTtlMs(
+    runtimeEnv.REMOTE_MARKDOWN_CACHE_TTL_MS ||
+      buildEnv.REMOTE_MARKDOWN_CACHE_TTL_MS
+  )
+
+  return loadRemoteMarkdown({ ...config, cacheTtlMs, fetchImpl, logger })
 }
 
 export { resolveRemoteMarkdownConfig } from './remote-markdown-config.js'
