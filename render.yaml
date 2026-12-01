@@ -10,11 +10,9 @@ services:
         value: 0.0.0.0
       - key: SITE_URL
         sync: false
-      - key: REMOTE_MARKDOWN_URL
+      - key: REMOTE_MARKDOWN_SOURCES
         sync: false
       - key: REMOTE_MARKDOWN_TIMEOUT_MS
         value: '8000'
-      - key: REMOTE_MARKDOWN_FROM
-        sync: false
-      - key: REMOTE_MARKDOWN_TO
-        sync: false
+      - key: REMOTE_MARKDOWN_CACHE_TTL_MS
+        value: '60000'

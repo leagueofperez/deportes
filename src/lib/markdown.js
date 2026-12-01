@@ -43,7 +43,7 @@ const SANITIZE_OPTIONS = {
   allowedTags: ALLOWED_TAGS,
   allowedAttributes: {
     a: ['href', 'name', 'target', 'rel', 'class', 'aria-label'],
-    img: ['src', 'alt', 'title', 'width', 'height'],
+    img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'decoding'],
     input: ['type', 'checked', 'disabled'],
     h1: ['id'],
     h2: ['id'],
@@ -64,7 +64,15 @@ const SANITIZE_OPTIONS = {
               rel: 'noopener noreferrer'
             }
           }
-        : { tagName, attribs }
+        : { tagName, attribs },
+    img: (tagName, attribs) => ({
+      tagName,
+      attribs: {
+        ...attribs,
+        loading: 'lazy',
+        decoding: 'async'
+      }
+    })
   }
 }
 

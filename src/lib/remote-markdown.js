@@ -14,13 +14,17 @@ export const DEFAULT_CACHE_TTL_MS = 60_000
 // (capped at the TTL) instead of hammering the remote on every request.
 const STALE_RETRY_MS = 10_000
 
-const cache = new Map() // key -> { html, at }
-const inflight = new Map() // key -> Promise<string>
+const rawCache = new Map() // url -> { markdown, at }
+const rawInflight = new Map() // url -> Promise<string>
+const htmlCache = new Map() // key -> { html, at }
+const htmlInflight = new Map() // key -> Promise<string>
 
 /** Clear the in-memory cache (useful for tests). */
 export const clearRemoteMarkdownCache = () => {
-  cache.clear()
-  inflight.clear()
+  rawCache.clear()
+  rawInflight.clear()
+  htmlCache.clear()
+  htmlInflight.clear()
 }
 
 /**
@@ -40,11 +44,73 @@ export const parseCacheTtlMs = (value, fallback = DEFAULT_CACHE_TTL_MS) => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
 }
 
+const rememberStaleEntry = (cache, key, entry, ttl) => {
+  cache.set(key, {
+    ...entry,
+    at: Date.now() - ttl + Math.min(ttl, STALE_RETRY_MS)
+  })
+}
+
+/**
+ * Fetch raw Markdown once per URL and share it across section extractors.
+ *
+ * @param {string} url
+ * @param {{
+ *   timeoutMs?: number | string,
+ *   cacheTtlMs?: number,
+ *   fetchImpl?: typeof fetch
+ * }} options
+ * @returns {Promise<string>}
+ */
+const loadRawMarkdown = async (
+  url,
+  { timeoutMs, cacheTtlMs = 0, fetchImpl = fetch }
+) => {
+  const ttl = parseCacheTtlMs(cacheTtlMs, 0)
+  const cached = ttl > 0 ? rawCache.get(url) : undefined
+
+  if (cached && Date.now() - cached.at < ttl) {
+    return cached.markdown
+  }
+
+  let pending = ttl > 0 ? rawInflight.get(url) : undefined
+
+  if (!pending) {
+    pending = fetchMarkdown(url, { timeoutMs, fetchImpl }).then((markdown) => {
+      if (ttl > 0) {
+        rawCache.set(url, { markdown, at: Date.now() })
+      }
+
+      return markdown
+    })
+
+    if (ttl > 0) {
+      rawInflight.set(url, pending)
+      const cleanup = () => {
+        if (rawInflight.get(url) === pending) rawInflight.delete(url)
+      }
+      pending.then(cleanup, cleanup)
+    }
+  }
+
+  try {
+    return await pending
+  } catch (error) {
+    if (cached) {
+      rememberStaleEntry(rawCache, url, cached, ttl)
+      return cached.markdown
+    }
+
+    throw error
+  }
+}
+
 /**
  * Fetch, select, render, and sanitize the remote Markdown document.
  *
  * Caching is opt-in at this level (cacheTtlMs defaults to 0). When enabled,
- * fresh entries are served from memory, concurrent requests share one fetch,
+ * raw Markdown is cached by URL so multiple section requests share one fetch,
+ * and rendered HTML is cached per section key. Concurrent requests share work,
  * and a failed refresh falls back to the last good content.
  *
  * @param {{
@@ -73,14 +139,18 @@ export const loadRemoteMarkdown = async ({
 
   const ttl = parseCacheTtlMs(cacheTtlMs, 0)
   const key = JSON.stringify([url, fromMarker ?? '', toMarker ?? ''])
-  const cached = ttl > 0 ? cache.get(key) : undefined
+  const cached = ttl > 0 ? htmlCache.get(key) : undefined
 
   if (cached && Date.now() - cached.at < ttl) {
     return { html: cached.html, error: '' }
   }
 
   const fetchAndRender = async () => {
-    const sourceMarkdown = await fetchMarkdown(url, { timeoutMs, fetchImpl })
+    const sourceMarkdown = await loadRawMarkdown(url, {
+      timeoutMs,
+      cacheTtlMs: ttl,
+      fetchImpl
+    })
     const markdown = extractMarkdownSection(sourceMarkdown, {
       fromMarker,
       toMarker
@@ -90,15 +160,15 @@ export const loadRemoteMarkdown = async ({
   }
 
   try {
-    let pending = ttl > 0 ? inflight.get(key) : undefined
+    let pending = ttl > 0 ? htmlInflight.get(key) : undefined
 
     if (!pending) {
       pending = fetchAndRender()
 
       if (ttl > 0) {
-        inflight.set(key, pending)
+        htmlInflight.set(key, pending)
         const cleanup = () => {
-          if (inflight.get(key) === pending) inflight.delete(key)
+          if (htmlInflight.get(key) === pending) htmlInflight.delete(key)
         }
         pending.then(cleanup, cleanup)
       }
@@ -107,7 +177,7 @@ export const loadRemoteMarkdown = async ({
     const html = await pending
 
     if (ttl > 0) {
-      cache.set(key, { html, at: Date.now() })
+      htmlCache.set(key, { html, at: Date.now() })
     }
 
     return { html, error: '' }
@@ -116,10 +186,7 @@ export const loadRemoteMarkdown = async ({
 
     if (cached) {
       // Serve stale content and back off before the next refresh attempt.
-      cache.set(key, {
-        html: cached.html,
-        at: Date.now() - ttl + Math.min(ttl, STALE_RETRY_MS)
-      })
+      rememberStaleEntry(htmlCache, key, cached, ttl)
       return { html: cached.html, error: '' }
     }
 
@@ -166,5 +233,6 @@ export { resolveRemoteMarkdownConfig } from './remote-markdown-config.js'
 export {
   DEFAULT_TIMEOUT_MS,
   fetchMarkdown,
+  MAX_MARKDOWN_BYTES,
   parseTimeoutMs
 } from './remote-markdown-fetch.js'

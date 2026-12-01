@@ -1,6 +1,23 @@
 const SOURCE_IDENTIFIER_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/
 
 /**
+ * Prefer a non-empty runtime/build value. Empty strings (common with Compose
+ * `${VAR:-}` interpolation) should fall through to the next source.
+ *
+ * @param {...(string | undefined)} values
+ * @returns {string | undefined}
+ */
+const firstConfiguredValue = (...values) => {
+  for (const value of values) {
+    if (value) {
+      return value
+    }
+  }
+
+  return undefined
+}
+
+/**
  * Resolve the server-side environment values for a remote Markdown source.
  *
  * @param {string} [source]
@@ -27,9 +44,10 @@ export const resolveRemoteMarkdownConfig = (
     }
 
     const sourcesJson =
-      runtimeEnv.REMOTE_MARKDOWN_SOURCES ??
-      buildEnv.REMOTE_MARKDOWN_SOURCES ??
-      '[]'
+      firstConfiguredValue(
+        runtimeEnv.REMOTE_MARKDOWN_SOURCES,
+        buildEnv.REMOTE_MARKDOWN_SOURCES
+      ) || '[]'
     let sources
 
     try {
@@ -104,7 +122,7 @@ export const resolveRemoteMarkdownConfig = (
 
   const getLegacyValue = (name) => {
     const key = `REMOTE_MARKDOWN_${name}`
-    return runtimeEnv[key] ?? buildEnv[key]
+    return firstConfiguredValue(runtimeEnv[key], buildEnv[key])
   }
 
   return {

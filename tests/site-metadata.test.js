@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import {
   getSiteMetadata,
   getTwitterSite,
+  normalizePagePath,
   SITE_DESCRIPTION,
   SITE_NAME
 } from '@lib/site-metadata.js'
@@ -31,6 +32,19 @@ describe('getSiteMetadata', () => {
         url: 'https://sports.example.com/'
       }
     })
+  })
+
+  it('builds canonical and og URLs from the current pathname', () => {
+    const metadata = getSiteMetadata('https://sports.example.com', '/404')
+
+    expect(metadata.pageUrl).toBe('https://sports.example.com/404')
+    expect(metadata.jsonLd.url).toBe('https://sports.example.com/')
+  })
+
+  it('normalizes page paths for absolute URLs', () => {
+    expect(normalizePagePath()).toBe('/')
+    expect(normalizePagePath('about')).toBe('/about')
+    expect(normalizePagePath('/about/')).toBe('/about')
   })
 
   it('omits absolute-site metadata when no public origin is configured', () => {

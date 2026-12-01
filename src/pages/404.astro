@@ -2,9 +2,13 @@
 import Layout from '@layouts/Layout.astro'
 
 export const prerender = false
+
+const title = 'Página no encontrada | Deportes en casa'
+const description =
+  'La página solicitada no existe o se ha movido. Vuelve al inicio para consultar la guía de retransmisiones deportivas oficiales.'
 ---
 
-<Layout>
+<Layout title={title} description={description}>
   <section class="px-5 py-10 sm:px-8 sm:py-12 lg:px-10 lg:py-16">
     <p class="text-sm font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-300">
       Error 404

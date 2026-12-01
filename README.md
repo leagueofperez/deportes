@@ -14,10 +14,11 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` and set `REMOTE_MARKDOWN_URL` to the raw URL of your Markdown document.
-Set `SITE_URL` to the public HTTP(S) origin of the site (for example,
-`https://sports.example.com`). It is used to generate canonical, Open Graph,
-and JSON-LD URLs; configure the production origin in the deployment runtime.
+Edit `.env` and set `REMOTE_MARKDOWN_SOURCES` to the JSON array of named Markdown
+sources used by the page sections. Set `SITE_URL` to the public HTTP(S) origin
+of the site (for example, `https://sports.example.com`). It is used to generate
+canonical, Open Graph, JSON-LD, robots, and sitemap URLs; configure the
+production origin in the deployment runtime.
 
 ## Run locally
 
@@ -34,7 +35,7 @@ npm run lint
 npm test
 ```
 
-Use `npm run lint:fix` to apply automatic formatting and import-order fixes, and `npm run test:watch` to run Vitest in watch mode.
+`npm run lint` already applies automatic formatting and import-order fixes (`eslint . --fix`). Use `npm run test:watch` to run Vitest in watch mode.
 
 ## Styling
 
@@ -74,7 +75,9 @@ npm run build
 npm run start
 ```
 
-The Node adapter emits a standalone server in `dist/`. Set `REMOTE_MARKDOWN_URL` in the production environment before starting the server.
+The Node adapter emits a standalone server in `dist/`. Set
+`REMOTE_MARKDOWN_SOURCES` in the production environment before starting the
+server.
 
 ## Deploy to Netlify
 
@@ -88,11 +91,11 @@ The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.2
 
 Import the repository into Vercel and deploy from the repository root. `vercel.json` selects `npm run build:vercel`, which builds with the Astro Vercel adapter configured in `astro.config.vercel.mjs`.
 
-Configure `SITE_URL`, `REMOTE_MARKDOWN_URL`, and any optional `TWITTER_SITE`, `REMOTE_MARKDOWN_TIMEOUT_MS`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
+Configure `SITE_URL`, `REMOTE_MARKDOWN_SOURCES`, and any optional `TWITTER_SITE` or `REMOTE_MARKDOWN_CACHE_TTL_MS` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
 
 ## Deploy to Render
 
-Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_MARKDOWN_URL`, `REMOTE_MARKDOWN_FROM`, and `REMOTE_MARKDOWN_TO` values in Render. The optional timeout defaults to `8000` ms.
+Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_MARKDOWN_SOURCES` JSON value in Render. The optional timeout defaults to `8000` ms and the in-process Markdown cache TTL defaults to `60000` ms.
 
 Set the prompted `SITE_URL` to the public origin after creating the Render service. The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
 
@@ -102,7 +105,7 @@ The included `compose.yaml` builds the production image and passes the values fr
 
 ```bash
 cp .env.example .env
-# Edit .env and set REMOTE_MARKDOWN_URL.
+# Edit .env and set REMOTE_MARKDOWN_SOURCES.
 docker compose up --build
 ```
 
@@ -113,7 +116,7 @@ The image includes a `HEALTHCHECK` that requests `GET /health`; inspect containe
 Shell environment values take precedence over `.env`; for example:
 
 ```bash
-REMOTE_MARKDOWN_URL=https://example.com/content.md docker compose up --build
+REMOTE_MARKDOWN_SOURCES='[{"source":"sports_top","url":"https://example.com/content.md"}]' docker compose up --build
 ```
 
 ## Run with Docker
@@ -124,9 +127,7 @@ To build and run the image directly instead of using Compose:
 docker build -t deportes-web .
 docker run --rm -p 4321:4321 \
   -e SITE_URL=https://sports.example.com \
-  -e REMOTE_MARKDOWN_URL=https://example.com/content.md \
-  -e 'REMOTE_MARKDOWN_FROM=# Start' \
-  -e 'REMOTE_MARKDOWN_TO=# End' \
+  -e 'REMOTE_MARKDOWN_SOURCES=[{"source":"sports_top","url":"https://example.com/content.md","from":"# Start","to":"# End"}]' \
   deportes-web
 ```
 
@@ -145,7 +146,9 @@ extraction, rendering, and sanitization live in `src/lib/markdown.js`.
 
 - The `/` page is rendered on the server (`prerender = false`).
 - The `/health` route returns a lightweight, uncached JSON response for container health checks.
-- The Markdown source is fetched for each page request.
+- `/robots.txt` and `/sitemap.xml` are generated from `SITE_URL`.
+- Named page sections that share a Markdown URL reuse one raw fetch; rendered HTML is cached per section.
+- On Netlify and Vercel, the short in-memory cache helps little across cold starts; the `s-maxage` Cache-Control headers are what the CDN uses.
 - `marked` converts Markdown to HTML.
 - `sanitize-html` removes unsafe markup and attributes before HTML is inserted.
 - If fetching or processing fails, the fixed page layout remains available and an error message is shown.

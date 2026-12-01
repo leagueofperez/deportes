@@ -178,8 +178,17 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('javascript:')
     expect(html).not.toContain('onerror')
     expect(html).toContain(
-      '<img src="https://example.com/pic.png" alt="pic" />'
+      '<img src="https://example.com/pic.png" alt="pic" loading="lazy" decoding="async" />'
     )
+  })
+
+  it('marks remote images for lazy loading', async () => {
+    const html = await renderMarkdown(
+      '![stadium](https://example.com/stadium.png)'
+    )
+
+    expect(html).toContain('loading="lazy"')
+    expect(html).toContain('decoding="async"')
   })
 
   it('opens links safely in a new tab', async () => {

@@ -1,15 +1,26 @@
-import { ERROR_MESSAGES, loadRemoteMarkdown } from '@lib/remote-markdown.js'
+import {
+  clearRemoteMarkdownCache,
+  ERROR_MESSAGES,
+  loadRemoteMarkdown
+} from '@lib/remote-markdown.js'
 import { resolveRemoteMarkdownConfig } from '@lib/remote-markdown-config.js'
 import {
   DEFAULT_TIMEOUT_MS,
   fetchMarkdown,
+  MAX_MARKDOWN_BYTES,
   parseTimeoutMs
 } from '@lib/remote-markdown-fetch.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const createResponse = (body, { ok = true, status = 200 } = {}) => ({
+const createResponse = (
+  body,
+  { ok = true, status = 200, headers = {} } = {}
+) => ({
   ok,
   status,
+  headers: {
+    get: (name) => headers[name.toLowerCase()] ?? null
+  },
   text: async () => body
 })
 
@@ -17,6 +28,7 @@ const createLogger = () => ({ error: vi.fn() })
 
 afterEach(() => {
   vi.useRealTimers()
+  clearRemoteMarkdownCache()
 })
 
 describe('resolveRemoteMarkdownConfig', () => {
@@ -147,6 +159,26 @@ describe('resolveRemoteMarkdownConfig', () => {
     })
   })
 
+  it('treats empty runtime strings as unset so Compose defaults can fall through', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_MARKDOWN_SOURCES: ''
+        },
+        buildEnv: {
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            { source: 'sports', url: 'https://sports.example/content.md' }
+          ])
+        }
+      })
+    ).toEqual({
+      url: 'https://sports.example/content.md',
+      timeoutMs: undefined,
+      fromMarker: undefined,
+      toMarker: undefined
+    })
+  })
+
   it('rejects invalid source identifiers', () => {
     expect(() => resolveRemoteMarkdownConfig('../sports')).toThrow(
       'Remote Markdown source identifiers must begin with a letter and contain only letters, numbers, or underscores.'
@@ -229,6 +261,37 @@ describe('fetchMarkdown', () => {
       fetchMarkdown('file:///etc/passwd', { fetchImpl })
     ).rejects.toThrow('Only HTTP and HTTPS Markdown sources are supported.')
     expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('rejects unsupported content types', async () => {
+    const fetchImpl = vi.fn(async () =>
+      createResponse('{"ok":true}', {
+        headers: { 'content-type': 'application/json' }
+      })
+    )
+
+    await expect(
+      fetchMarkdown('https://example.com/content.md', { fetchImpl })
+    ).rejects.toThrow(
+      'Markdown source returned unsupported content type: application/json.'
+    )
+  })
+
+  it('rejects responses that exceed the maximum size', async () => {
+    const fetchImpl = vi.fn(async () =>
+      createResponse('x'.repeat(100), {
+        headers: { 'content-length': String(MAX_MARKDOWN_BYTES + 1) }
+      })
+    )
+
+    await expect(
+      fetchMarkdown('https://example.com/huge.md', {
+        fetchImpl,
+        maxBytes: MAX_MARKDOWN_BYTES
+      })
+    ).rejects.toThrow(
+      `Markdown source exceeds the maximum allowed size of ${MAX_MARKDOWN_BYTES} bytes.`
+    )
   })
 
   it('aborts requests that exceed the timeout', async () => {
@@ -325,5 +388,42 @@ describe('loadRemoteMarkdown', () => {
     })
     expect(fetchImpl).not.toHaveBeenCalled()
     expect(logger.error).toHaveBeenCalled()
+  })
+
+  it('fetches a shared Markdown URL once for multiple section requests', async () => {
+    const fetchImpl = vi.fn(async () =>
+      createResponse('# Top\n\nA\n\n# Center\n\nB\n\n# Bottom\n\nC')
+    )
+
+    const [top, center, bottom] = await Promise.all([
+      loadRemoteMarkdown({
+        url: 'https://example.com/shared.md',
+        fromMarker: '# Top',
+        toMarker: '# Center',
+        cacheTtlMs: 60_000,
+        fetchImpl,
+        logger: createLogger()
+      }),
+      loadRemoteMarkdown({
+        url: 'https://example.com/shared.md',
+        fromMarker: '# Center',
+        toMarker: '# Bottom',
+        cacheTtlMs: 60_000,
+        fetchImpl,
+        logger: createLogger()
+      }),
+      loadRemoteMarkdown({
+        url: 'https://example.com/shared.md',
+        fromMarker: '# Bottom',
+        cacheTtlMs: 60_000,
+        fetchImpl,
+        logger: createLogger()
+      })
+    ])
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(top.html).toContain('>A</')
+    expect(center.html).toContain('>B</')
+    expect(bottom.html).toContain('>C</')
   })
 })

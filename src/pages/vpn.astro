@@ -1,18 +1,19 @@
 ---
 import Layout from '@layouts/Layout.astro'
 import RemoteMarkdown from '@components/RemoteMarkdown.astro'
-// import LocalMarkdown from "@components/LocalMarkdown.astro";
-// import localMarkdown from "@docs/Full-Markdown.md?raw";
 import { loadPageContent } from '@lib/remote-content.js'
 
 export const prerender = false
 
-const content = await loadPageContent('sports_center', Astro)
+const content = await loadPageContent('vpn', Astro)
+const title = 'VPN | Deportes en casa'
+const description =
+  'Guía sobre el uso de VPN para acceder a retransmisiones deportivas oficiales según el país y los derechos de emisión.'
 ---
 
-<Layout>
-  <!--
-    <LocalMarkdown markdown={localMarkdown} />
-  -->
+<Layout title={title} description={description}>
+  <h1 class="px-5 pt-5 text-3xl font-bold tracking-tight text-slate-900 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10 dark:text-slate-100">
+    VPN para ver deportes en plataformas oficiales
+  </h1>
   <RemoteMarkdown content={content} />
 </Layout>

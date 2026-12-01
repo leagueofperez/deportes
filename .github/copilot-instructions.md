@@ -17,8 +17,7 @@ The default production server is configured in `astro.config.mjs` with `output: 
 - Create a production build: `npm run build`
 - Create a Netlify SSR build: `npm run build:netlify`
 - Create a Vercel SSR build: `npm run build:vercel`
-- Run linting: `npm run lint`
-- Auto-fix lint and formatting issues: `npm run lint:fix`
+- Run linting and auto-fixes: `npm run lint` (`eslint . --fix`)
 - Run the Vitest suite: `npm test`
 - Run tests in watch mode: `npm run test:watch`
 - Build the production Docker image: `docker build -t deportes-web .`
