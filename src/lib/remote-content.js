@@ -12,14 +12,15 @@ const SUCCESS_CACHE_CONTROL =
  * @param {string} source Source identifier from REMOTE_MARKDOWN_SOURCES.
  * @param {{ response: ResponseInit & { readonly headers: Headers } }} Astro
  *   The Astro global of the page.
- * @param {{ cacheControl?: string | false }} [options]
+ * @param {{ cacheControl?: string | false, updateResponse?: boolean }} [options]
  *   cacheControl: override the success Cache-Control header, or false to omit it.
+ *   updateResponse: set status and headers on the Astro response (default true).
  * @returns {Promise<{ html: string, error: string }>}
  */
 export const loadPageContent = async (
   source,
   Astro,
-  { cacheControl = SUCCESS_CACHE_CONTROL } = {}
+  { cacheControl = SUCCESS_CACHE_CONTROL, updateResponse = true } = {}
 ) => {
   const env = import.meta.env ?? {}
 
@@ -34,6 +35,10 @@ export const loadPageContent = async (
       REMOTE_MARKDOWN_CACHE_TTL_MS: env.REMOTE_MARKDOWN_CACHE_TTL_MS
     }
   })
+
+  if (!updateResponse) {
+    return content
+  }
 
   if (content.error) {
     Astro.response.status = 503

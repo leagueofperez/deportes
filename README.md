@@ -121,13 +121,13 @@ REMOTE_MARKDOWN_URL=https://example.com/content.md docker compose up --build
 To build and run the image directly instead of using Compose:
 
 ```bash
-docker build -t astro-remote-markdown-ssr .
+docker build -t deportes-web .
 docker run --rm -p 4321:4321 \
   -e SITE_URL=https://sports.example.com \
   -e REMOTE_MARKDOWN_URL=https://example.com/content.md \
   -e 'REMOTE_MARKDOWN_FROM=# Start' \
   -e 'REMOTE_MARKDOWN_TO=# End' \
-  astro-remote-markdown-ssr
+  deportes-web
 ```
 
 Set optional runtime values through Docker environment variables. Do not copy a local `.env` file into the image; pass secrets only at runtime.

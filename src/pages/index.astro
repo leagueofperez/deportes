@@ -1,18 +1,22 @@
 ---
-import Layout from "@layouts/Layout.astro";
-import TopSection from "@components/TopSection.astro";
-import CenterSection from "@components/CenterSection.astro";
-import BottomSection from "@components/BottomSection.astro";
-import { loadPageContent } from "@lib/remote-content.js";
+import Layout from '@layouts/Layout.astro'
+import TopSection from '@components/TopSection.astro'
+import CenterSection from '@components/CenterSection.astro'
+import BottomSection from '@components/BottomSection.astro'
+import { loadPageContent } from '@lib/remote-content.js'
 
-const content = await loadPageContent("sports", Astro);
+const [topContent, centerContent, bottomContent] = await Promise.all([
+  loadPageContent('sports_top', Astro),
+  loadPageContent('sports_center', Astro, { updateResponse: false }),
+  loadPageContent('sports_bottom', Astro, { updateResponse: false })
+])
 ---
 
 <Layout>
   <h1 class="px-5 pt-5 text-3xl font-bold tracking-tight text-slate-900 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10 dark:text-slate-100">
     Cómo ver deportes en plataformas oficiales desde casa
   </h1>
-  <TopSection />
-  <CenterSection content={content} />
-  <BottomSection />
+  <TopSection content={topContent} />
+  <CenterSection content={centerContent} />
+  <BottomSection content={bottomContent} />
 </Layout>

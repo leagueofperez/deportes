@@ -85,9 +85,10 @@ describe('resolveRemoteMarkdownConfig', () => {
     })
 
     expect(result.error).toBe('')
-    expect(result.html).toContain('<h2>Start</h2>')
+    expect(result.html).toContain('<h2 id="start">')
+    expect(result.html).toContain('href="#start"')
     expect(result.html).toContain('Selected')
-    expect(result.html).not.toContain('<h2>End</h2>')
+    expect(result.html).not.toContain('<h2 id="end">')
     expect(result.html).not.toContain('After')
   })
 
@@ -279,9 +280,10 @@ describe('loadRemoteMarkdown', () => {
     })
 
     expect(result.error).toBe('')
-    expect(result.html).toContain('<h2>Start</h2>')
+    expect(result.html).toContain('<h2 id="start">')
+    expect(result.html).toContain('href="#start"')
     expect(result.html).toContain('<strong>Selected</strong>')
-    expect(result.html).not.toContain('<h2>End</h2>')
+    expect(result.html).not.toContain('<h2 id="end">')
     expect(result.html).not.toContain('Ignored')
   })
 

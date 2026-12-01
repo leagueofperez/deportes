@@ -4,12 +4,6 @@
   color-scheme: light dark;
 }
 
-img {
-  border: 3px solid red;
-  display: block;
-  margin: 0 auto;
-}
-
 .markdown-content {
   --markdown-text: #1f2328;
   --markdown-heading: #1f2328;
@@ -83,6 +77,28 @@ img {
   color: var(--markdown-link);
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.markdown-content .heading-anchor {
+  margin-inline-end: 0.35em;
+
+  color: var(--markdown-heading);
+  font-weight: 400;
+  text-decoration: none;
+
+  opacity: 0;
+  transition: opacity 120ms ease-in-out;
+}
+
+.markdown-content :is(h1, h2, h3, h4, h5, h6):hover .heading-anchor,
+.markdown-content .heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .markdown-content .heading-anchor {
+    opacity: 1;
+  }
 }
 
 .markdown-content pre {

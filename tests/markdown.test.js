@@ -122,8 +122,34 @@ describe('renderMarkdown', () => {
   it('renders remote H1 headings as subordinate H2 sections', async () => {
     const html = await renderMarkdown('# Remote heading')
 
-    expect(html).toContain('<h2>Remote heading</h2>')
-    expect(html).not.toContain('<h1>')
+    expect(html).toContain('<h2 id="remote-heading">')
+    expect(html).toContain(
+      '<a class="heading-anchor" href="#remote-heading" aria-label="Enlace a esta sección">#</a>Remote heading'
+    )
+    expect(html).not.toContain('<h1')
+  })
+
+  it('adds unique anchor links to duplicate headings', async () => {
+    const html = await renderMarkdown('# Same\n\n## Same')
+
+    expect(html).toContain('href="#same"')
+    expect(html).toContain('href="#same-1"')
+  })
+
+  it('keeps heading anchors in the same tab', async () => {
+    const html = await renderMarkdown('## Section')
+
+    expect(html).toContain('href="#section"')
+    expect(html).not.toContain('target="_blank"')
+  })
+
+  it('adds anchors to deep headings', async () => {
+    const html = await renderMarkdown('##### Deep\n\n###### Deeper')
+
+    expect(html).toContain('<h5 id="deep">')
+    expect(html).toContain('href="#deep"')
+    expect(html).toContain('<h6 id="deeper">')
+    expect(html).toContain('href="#deeper"')
   })
 
   it('renders GFM tables and task lists', async () => {

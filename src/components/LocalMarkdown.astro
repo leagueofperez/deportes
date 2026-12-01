@@ -1,26 +1,20 @@
 ---
-import {
-  extractMarkdownSection,
-  renderMarkdown
-} from "@lib/markdown.js";
+import { extractMarkdownSection, renderMarkdown } from '@lib/markdown.js'
 
 interface Props {
-  markdown: string;
-  fromMarker?: string;
-  toMarker?: string;
+  markdown: string
+  fromMarker?: string
+  toMarker?: string
 }
 
-const { markdown, fromMarker, toMarker } = Astro.props;
+const { markdown, fromMarker, toMarker } = Astro.props
 const selectedMarkdown = extractMarkdownSection(markdown, {
   fromMarker,
   toMarker
-});
-const renderedMarkdown = await renderMarkdown(selectedMarkdown);
+})
+const renderedMarkdown = await renderMarkdown(selectedMarkdown)
 ---
 
-<section
-  class="min-h-[240px] p-5 sm:p-8 lg:p-10"
-  aria-label="Contenido local"
->
+<section class="min-h-[240px] p-5 sm:p-8 lg:p-10" aria-label="Contenido local">
   <article class="markdown-content" set:html={renderedMarkdown} />
 </section>

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: astro-remote-markdown-ssr
+    name: deportes-web
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build
@@ -13,7 +13,7 @@ services:
       - key: REMOTE_MARKDOWN_URL
         sync: false
       - key: REMOTE_MARKDOWN_TIMEOUT_MS
-        value: "8000"
+        value: '8000'
       - key: REMOTE_MARKDOWN_FROM
         sync: false
       - key: REMOTE_MARKDOWN_TO

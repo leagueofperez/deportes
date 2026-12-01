@@ -1,17 +1,21 @@
 ---
-import "@styles/global.css";
-import SiteHead from "@components/SiteHead.astro";
+import '@styles/global.css'
+import SiteHead from '@components/SiteHead.astro'
 ---
 
 <!doctype html>
 <html lang="es">
   <SiteHead />
   <body>
-    <div class="flex min-h-screen flex-col bg-slate-50 font-sans leading-relaxed text-black antialiased dark:bg-slate-950 dark:text-white">
+    <div class="max-w-4xl mx-auto flex min-h-screen flex-col bg-slate-50 font-sans leading-relaxed text-black antialiased dark:bg-slate-950 dark:text-white">
       <header class="text-black bg-white dark:bg-slate-950">
         <div class="flex min-h-16 w-full items-center justify-between gap-4 px-4 max-[520px]:flex-col max-[520px]:items-start max-[520px]:justify-center max-[520px]:py-3">
-          <a class="font-bold text-black dark:text-white no-underline" href="/">Deportes en casa</a>
-          <span class="text-sm text-black dark:text-white">Retransmisiones deportivas en plataformas oficiales</span>
+          <a class="font-bold text-black dark:text-white no-underline" href="/">
+            Deportes en casa
+          </a>
+          <span class="text-sm text-black dark:text-white">
+            Retransmisiones deportivas en plataformas oficiales
+          </span>
         </div>
       </header>
 
@@ -21,7 +25,10 @@ import SiteHead from "@components/SiteHead.astro";
 
       <footer class="mt-auto bg-white text-black dark:text-white dark:bg-slate-950">
         <div class="flex min-h-16 w-full items-center justify-between gap-4 px-4 text-sm max-[520px]:flex-col max-[520px]:items-start max-[520px]:justify-center max-[520px]:py-3">
-          <span>Guía informativa: consulta siempre las opciones oficiales disponibles en tu país.</span>
+          <span>
+            Guía informativa: consulta siempre las opciones oficiales
+            disponibles en tu país.
+          </span>
           <span>© {new Date().getFullYear()} Deportes en casa</span>
         </div>
       </footer>

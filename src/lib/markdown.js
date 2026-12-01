@@ -1,5 +1,33 @@
 import { marked } from 'marked'
+import { gfmHeadingId } from 'marked-gfm-heading-id'
 import sanitizeHtml from 'sanitize-html'
+
+// Registrar extensión de headings
+const headingIds = gfmHeadingId()
+marked.use(headingIds)
+
+const renderHeadingWithId = headingIds.renderer.heading
+
+// Los encabezados remotos son secciones bajo el H1 fijo de la página y
+// enlazan a su propia sección.
+marked.use({
+  renderer: {
+    heading(token) {
+      const html = renderHeadingWithId.call(this, token)
+      const match = /^<h\d id="([^"]+)">([\s\S]*)<\/h\d>\n$/.exec(html)
+
+      if (!match) {
+        return html
+      }
+
+      const [, id, content] = match
+      const level = token.depth === 1 ? 2 : token.depth
+      const anchor = `<a class="heading-anchor" href="#${id}" aria-label="Enlace a esta sección">#</a>`
+
+      return `<h${level} id="${id}">${anchor}${content}</h${level}>\n`
+    }
+  }
+})
 
 const ALLOWED_TAGS = sanitizeHtml.defaults.allowedTags.concat([
   'img',
@@ -14,16 +42,29 @@ const ALLOWED_TAGS = sanitizeHtml.defaults.allowedTags.concat([
 const SANITIZE_OPTIONS = {
   allowedTags: ALLOWED_TAGS,
   allowedAttributes: {
-    a: ['href', 'name', 'target', 'rel'],
+    a: ['href', 'name', 'target', 'rel', 'class', 'aria-label'],
     img: ['src', 'alt', 'title', 'width', 'height'],
-    input: ['type', 'checked', 'disabled']
+    input: ['type', 'checked', 'disabled'],
+    h1: ['id'],
+    h2: ['id'],
+    h3: ['id'],
+    h4: ['id'],
+    h5: ['id'],
+    h6: ['id']
   },
   allowedSchemes: ['http', 'https', 'mailto'],
   transformTags: {
-    a: sanitizeHtml.simpleTransform('a', {
-      target: '_blank',
-      rel: 'noopener noreferrer'
-    })
+    a: (tagName, attribs) =>
+      /^(?:https?:|mailto:)/i.test(attribs.href ?? '')
+        ? {
+            tagName,
+            attribs: {
+              ...attribs,
+              target: '_blank',
+              rel: 'noopener noreferrer'
+            }
+          }
+        : { tagName, attribs }
   }
 }
 
@@ -86,8 +127,5 @@ export const renderMarkdown = async (markdown) => {
     breaks: false
   })
 
-  const sanitizedHtml = sanitizeHtml(html, SANITIZE_OPTIONS)
-
-  // Remote Markdown headings are sections beneath the fixed page-level H1.
-  return sanitizedHtml.replaceAll('<h1>', '<h2>').replaceAll('</h1>', '</h2>')
+  return sanitizeHtml(html, SANITIZE_OPTIONS)
 }

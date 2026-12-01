@@ -1,23 +1,18 @@
 ---
 interface Props {
   /** Result of loadPageContent(), loaded in the page frontmatter. */
-  content: { html: string; error: string };
+  content: { html: string; error: string }
 }
 
-const { content } = Astro.props;
+const { content } = Astro.props
 ---
 
-<section
-  class="min-h-[240px] p-5 sm:p-8 lg:p-10"
-  aria-label="Contenido"
->
-  {
-    content.error ? (
-      <p class="m-0 text-red-700 dark:text-red-300" role="status">
-        {content.error}
-      </p>
-    ) : (
-      <article class="markdown-content" set:html={content.html} />
-    )
-  }
+<section class="min-h-[240px] p-5 sm:p-8 lg:p-10" aria-label="Contenido">
+  {content.error ? (
+    <p class="m-0 text-red-700 dark:text-red-300" role="status">
+      {content.error}
+    </p>
+  ) : (
+    <article class="markdown-content" set:html={content.html} />
+  )}
 </section>

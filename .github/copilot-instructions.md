@@ -21,7 +21,7 @@ The default production server is configured in `astro.config.mjs` with `output: 
 - Auto-fix lint and formatting issues: `npm run lint:fix`
 - Run the Vitest suite: `npm test`
 - Run tests in watch mode: `npm run test:watch`
-- Build the production Docker image: `docker build -t astro-remote-markdown-ssr .`
+- Build the production Docker image: `docker build -t deportes-web .`
   - The image defines a `HEALTHCHECK` against `GET /health`.
 - Start the Docker Compose stack: `docker compose up --build`
 - Stop the Docker Compose stack: `docker compose down`
