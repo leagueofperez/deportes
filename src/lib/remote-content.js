@@ -10,7 +10,8 @@ const SUCCESS_CACHE_CONTROL =
  * status can't be changed once rendering has moved into components.
  *
  * @param {string} source Source identifier from REMOTE_MARKDOWN_SOURCES.
- * @param {{ response: Response }} Astro The Astro global of the page.
+ * @param {{ response: ResponseInit & { readonly headers: Headers } }} Astro
+ *   The Astro global of the page.
  * @param {{ cacheControl?: string | false }} [options]
  *   cacheControl: override the success Cache-Control header, or false to omit it.
  * @returns {Promise<{ html: string, error: string }>}

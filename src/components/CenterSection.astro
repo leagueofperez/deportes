@@ -1,11 +1,12 @@
 ---
 import RemoteMarkdown from "../components/RemoteMarkdown.astro";
-import MiddleSection from "../components/BottomSection.astro";
-export const prerender = false;
-import { loadPageContent } from "../lib/remote-content.js";
-const content = await loadPageContent("sports", Astro);
+
+interface Props {
+  /** Result of loadPageContent(), loaded in the page frontmatter. */
+  content: { html: string; error: string };
+}
+
+const { content } = Astro.props;
 ---
-
-
 
 <RemoteMarkdown content={content} />
