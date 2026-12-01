@@ -91,11 +91,11 @@ The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.2
 
 Import the repository into Vercel and deploy from the repository root. `vercel.json` selects `npm run build:vercel`, which builds with the Astro Vercel adapter configured in `astro.config.vercel.mjs`.
 
-Configure `SITE_URL`, `REMOTE_MARKDOWN_SOURCES`, and any optional `TWITTER_SITE` or `REMOTE_MARKDOWN_CACHE_TTL_MS` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
+Configure `SITE_URL`, `REMOTE_MARKDOWN_SOURCES`, and any optional `REMOTE_LINK_REWRITES`, `TWITTER_SITE`, or `REMOTE_MARKDOWN_CACHE_TTL_MS` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
 
 ## Deploy to Render
 
-Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_MARKDOWN_SOURCES` JSON value in Render. The optional timeout defaults to `8000` ms and the in-process Markdown cache TTL defaults to `60000` ms.
+Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_MARKDOWN_SOURCES` and optional `REMOTE_LINK_REWRITES` JSON values in Render. The optional timeout defaults to `8000` ms and the in-process Markdown cache TTL defaults to `60000` ms.
 
 Set the prompted `SITE_URL` to the public origin after creating the Render service. The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
 
@@ -181,6 +181,14 @@ existing not-configured message instead of falling back to the legacy source.
 For Docker Compose, put the JSON value in `.env`; `compose.yaml` passes it to
 the server container. For hosted deployments, configure
 `REMOTE_MARKDOWN_SOURCES` in the service's server-side environment settings.
+
+`REMOTE_LINK_REWRITES` is an optional JSON array of `{ "text", "url", "path" }`
+objects. A remote link is rewritten to the site path only when its visible text
+and URL both match an entry exactly. Leave it unset to keep remote links unchanged.
+
+```env
+REMOTE_LINK_REWRITES='[{"text":"VPN","url":"https://example.com/vpn","path":"/vpn"}]'
+```
 
 ## Security notes
 

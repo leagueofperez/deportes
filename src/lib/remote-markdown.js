@@ -1,4 +1,5 @@
 import { extractMarkdownSection, renderMarkdown } from './markdown.js'
+import { resolveRemoteLinkRewrites } from './remote-link-rewrites.js'
 import { resolveRemoteMarkdownConfig } from './remote-markdown-config.js'
 import { fetchMarkdown } from './remote-markdown-fetch.js'
 
@@ -196,8 +197,8 @@ export const loadRemoteMarkdown = async ({
 
 /**
  * Resolve config for a named source and load it. Configuration problems
- * (e.g. invalid REMOTE_MARKDOWN_SOURCES JSON) are logged and reported as
- * "not configured" rather than crashing the page.
+ * (e.g. invalid REMOTE_MARKDOWN_SOURCES or REMOTE_LINK_REWRITES JSON) are
+ * logged and reported as "not configured" rather than crashing the page.
  *
  * @param {string} [source]
  * @param {{
@@ -216,6 +217,7 @@ export const loadRemoteMarkdownSource = async (
 
   try {
     config = resolveRemoteMarkdownConfig(source, { runtimeEnv, buildEnv })
+    resolveRemoteLinkRewrites({ runtimeEnv, buildEnv })
   } catch (error) {
     logger.error('Invalid remote Markdown configuration:', error)
     return { html: '', error: ERROR_MESSAGES.notConfigured }

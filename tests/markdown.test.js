@@ -1,6 +1,15 @@
 import { extractMarkdownSection, renderMarkdown } from '@lib/markdown.js'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
+const withRewriteRule = async (rule, run) => {
+  vi.stubEnv('REMOTE_LINK_REWRITES', JSON.stringify([rule]))
+
+  return run()
+}
 const source = [
   '# Intro',
   'Intro text',
@@ -197,5 +206,45 @@ describe('renderMarkdown', () => {
     expect(html).toContain('href="https://example.com"')
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noopener noreferrer"')
+  })
+
+  it('rewrites exact text and url matches to local paths', async () => {
+    await withRewriteRule(
+      { text: 'vpn', url: 'https://example.net', path: '/vpn' },
+      async () => {
+        const html = await renderMarkdown('[vpn](https://example.net)')
+
+        expect(html).toContain('href="/vpn"')
+        expect(html).toContain('>vpn</a>')
+        expect(html).not.toContain('https://example.net')
+        expect(html).not.toContain('target="_blank"')
+      }
+    )
+  })
+
+  it('keeps the original link when only the text matches', async () => {
+    await withRewriteRule(
+      { text: 'vpn', url: 'https://example.net', path: '/vpn' },
+      async () => {
+        const html = await renderMarkdown('[vpn](https://otra.url)')
+
+        expect(html).toContain('href="https://otra.url"')
+        expect(html).toContain('target="_blank"')
+        expect(html).not.toContain('href="/vpn"')
+      }
+    )
+  })
+
+  it('keeps the original link when only the url matches', async () => {
+    await withRewriteRule(
+      { text: 'vpn', url: 'https://example.net', path: '/vpn' },
+      async () => {
+        const html = await renderMarkdown('[VPN](https://example.net)')
+
+        expect(html).toContain('href="https://example.net"')
+        expect(html).toContain('target="_blank"')
+        expect(html).not.toContain('href="/vpn"')
+      }
+    )
   })
 })

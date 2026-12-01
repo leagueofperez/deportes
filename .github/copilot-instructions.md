@@ -37,6 +37,7 @@ Environment values are read from `process.env` at request time in `src/pages/ind
 - `REMOTE_MARKDOWN_TIMEOUT_MS`: fetch timeout in milliseconds; defaults to `8000`.
 - `REMOTE_MARKDOWN_FROM`: optional exact Markdown line where rendering starts (included).
 - `REMOTE_MARKDOWN_TO`: optional exact Markdown line where rendering ends (excluded).
+- `REMOTE_LINK_REWRITES`: optional JSON array of `{ text, url, path }` rules. A remote Markdown link is rewritten to `path` only when its text and URL both match exactly.
 
 Keep `REMOTE_MARKDOWN_URL` under server-side control. Do not accept it from visitors or request parameters because that creates an SSRF risk. Set production values before starting the server.
 
@@ -75,6 +76,7 @@ Logging and user-facing error text intentionally differ: unexpected fetch/proces
 - Use Tailwind `dark:` utilities for the shell. They follow `prefers-color-scheme`; global Markdown selectors in `src/styles/global.css` must also cover the corresponding dark palette because remote generated elements have no Tailwind classes.
 - Render sanitized Markdown only through the `set:html` directive on the `<article>`.
 - Preserve the existing Markdown allowlist and attribute allowlist in the `sanitizeHtml` configuration in `src/lib/markdown.js`. External links are transformed to `target="_blank"` with `rel="noopener noreferrer"`.
+- Exact remote link rewrites are parsed from `REMOTE_LINK_REWRITES` in `src/lib/remote-link-rewrites.js` as `{ text, url, path }` entries. The `marked` link renderer rewrites an href only when both the link text and remote URL match exactly; otherwise the original href is kept. Rewritten local paths do not get `target="_blank"`.
 - `sanitize-html` is CommonJS; the npm override keeps `htmlparser2` on its CommonJS-capable 10.x line. Verify sanitizer compatibility before changing or removing that override.
 - Keep remote HTML restricted to allowed HTTP(S)/mailto schemes.
 - The sticky header, flexible main panel, and footer are part of the fixed shell around the remote content.
@@ -82,7 +84,7 @@ Logging and user-facing error text intentionally differ: unexpected fetch/proces
 
 ## Change considerations
 
-- Source configuration belongs in `src/lib/remote-markdown-config.js`, HTTP fetching and timeout logic in `src/lib/remote-markdown-fetch.js`, and loader orchestration/errors in `src/lib/remote-markdown.js`. Section extraction, rendering, and sanitization belong in `src/lib/markdown.js`.
+- Source configuration belongs in `src/lib/remote-markdown-config.js`, HTTP fetching and timeout logic in `src/lib/remote-markdown-fetch.js`, and loader orchestration/errors in `src/lib/remote-markdown.js`. Section extraction, rendering, and sanitization belong in `src/lib/markdown.js`. Exact link rewrite rules belong in `src/lib/remote-link-rewrites.js`.
 - Keep SSR behavior and per-request fetching intact unless a route is intentionally moved to static/prerendered output.
 - Preserve marker validation: missing start/end markers and an end marker before the start marker must remain explicit errors rather than silently shifting the rendered section.
 - Add or update Vitest coverage in `tests/` for behavior changes, then run `npm run lint` and `npm test`.

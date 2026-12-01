@@ -1,7 +1,8 @@
 import {
   clearRemoteMarkdownCache,
   ERROR_MESSAGES,
-  loadRemoteMarkdown
+  loadRemoteMarkdown,
+  loadRemoteMarkdownSource
 } from '@lib/remote-markdown.js'
 import { resolveRemoteMarkdownConfig } from '@lib/remote-markdown-config.js'
 import {
@@ -317,6 +318,29 @@ describe('fetchMarkdown', () => {
 })
 
 describe('loadRemoteMarkdown', () => {
+  it('reports invalid link rewrites as not configured', async () => {
+    const fetchImpl = vi.fn()
+    const logger = createLogger()
+
+    await expect(
+      loadRemoteMarkdownSource('sports', {
+        runtimeEnv: {
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            { source: 'sports', url: 'https://example.com/content.md' }
+          ]),
+          REMOTE_LINK_REWRITES: '{'
+        },
+        fetchImpl,
+        logger
+      })
+    ).resolves.toEqual({
+      html: '',
+      error: ERROR_MESSAGES.notConfigured
+    })
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(logger.error).toHaveBeenCalled()
+  })
+
   it('returns the not-configured error without fetching', async () => {
     const fetchImpl = vi.fn()
     const logger = createLogger()

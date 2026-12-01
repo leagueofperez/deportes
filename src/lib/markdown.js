@@ -1,4 +1,5 @@
-import { marked } from 'marked'
+import { resolveRemoteLinkHref } from '@lib/remote-link-rewrites.js'
+import { marked, Renderer } from 'marked'
 import { gfmHeadingId } from 'marked-gfm-heading-id'
 import sanitizeHtml from 'sanitize-html'
 
@@ -7,9 +8,11 @@ const headingIds = gfmHeadingId()
 marked.use(headingIds)
 
 const renderHeadingWithId = headingIds.renderer.heading
+const renderDefaultLink = Renderer.prototype.link
 
 // Los encabezados remotos son secciones bajo el H1 fijo de la página y
-// enlazan a su propia sección.
+// enlazan a su propia sección. Enlaces remotos solo se reescriben a rutas
+// locales cuando texto + URL coinciden exactamente con el mapa.
 marked.use({
   renderer: {
     heading(token) {
@@ -25,10 +28,14 @@ marked.use({
       const anchor = `<a class="heading-anchor" href="#${id}" aria-label="Enlace a esta sección">#</a>`
 
       return `<h${level} id="${id}">${anchor}${content}</h${level}>\n`
+    },
+    link(token) {
+      const href = resolveRemoteLinkHref(token.text, token.href ?? '')
+
+      return renderDefaultLink.call(this, { ...token, href })
     }
   }
 })
-
 const ALLOWED_TAGS = sanitizeHtml.defaults.allowedTags.concat([
   'img',
   'h1',
