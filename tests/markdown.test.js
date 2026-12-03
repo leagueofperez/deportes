@@ -166,7 +166,7 @@ describe('renderMarkdown', () => {
       '- [x] shipped\n\n| Name | Value |\n| --- | --- |\n| one | two |'
     )
 
-    expect(html).toContain('<input checked disabled type="checkbox" />')
+    expect(html).toContain('<input checked="" disabled="" type="checkbox">')
     expect(html).toContain('<table>')
     expect(html).toContain('<td>one</td>')
   })
@@ -187,7 +187,7 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('javascript:')
     expect(html).not.toContain('onerror')
     expect(html).toContain(
-      '<img src="https://example.com/pic.png" alt="pic" loading="lazy" decoding="async" />'
+      '<img src="https://example.com/pic.png" alt="pic" loading="lazy" decoding="async">'
     )
   })
 
@@ -246,5 +246,24 @@ describe('renderMarkdown', () => {
         expect(html).not.toContain('href="/vpn"')
       }
     )
+  })
+
+  it('renders details and summary elements', async () => {
+    const html = await renderMarkdown(
+      '<details open><summary>Title</summary>Body text</details>'
+    )
+
+    expect(html).toContain('<details open="">')
+    expect(html).toContain('<summary>Title</summary>')
+    expect(html).toContain('Body text')
+  })
+
+  it('preserves details without open attribute', async () => {
+    const html = await renderMarkdown(
+      '<details><summary>Title</summary>Body</details>'
+    )
+
+    expect(html).toContain('<details>')
+    expect(html).not.toContain('open')
   })
 })

@@ -62,7 +62,7 @@ For each request:
 3. Accept only successful HTTP responses.
 4. Optionally extract the requested line-delimited section in `src/lib/markdown.js`.
 5. Convert Markdown to HTML with `marked` using GFM and no line-break conversion.
-6. Sanitize generated HTML with `sanitize-html` before injecting it into the page.
+6. Sanitize generated HTML with `isomorphic-dompurify` before injecting it into the page.
 7. Preserve the fixed layout and show a status error if configuration, fetching, extraction, or processing fails.
 
 Logging and user-facing error text intentionally differ: unexpected fetch/process failures are logged to the server console, while the page renders a generic availability message.
@@ -75,10 +75,9 @@ Logging and user-facing error text intentionally differ: unexpected fetch/proces
 - Tailwind CSS v4 is imported from `src/styles/global.css` and enabled with `@tailwindcss/vite` in all Astro configs.
 - Use Tailwind `dark:` utilities for the shell. They follow `prefers-color-scheme`; global Markdown selectors in `src/styles/global.css` must also cover the corresponding dark palette because remote generated elements have no Tailwind classes.
 - Render sanitized Markdown only through the `set:html` directive on the `<article>`.
-- Preserve the existing Markdown allowlist and attribute allowlist in the `sanitizeHtml` configuration in `src/lib/markdown.js`. External links are transformed to `target="_blank"` with `rel="noopener noreferrer"`.
+- Preserve the existing Markdown allowlist and attribute allowlist in `src/lib/markdown.js`. External links are transformed to `target="_blank"` with `rel="noopener noreferrer"` via a DOMPurify `afterSanitizeAttributes` hook registered at module load. `<details>` (with the `open` attribute) and `<summary>` are allowed tags.
 - Exact remote link rewrites are parsed from `REMOTE_LINK_REWRITES` in `src/lib/remote-link-rewrites.js` as `{ text, url, path }` entries. The `marked` link renderer rewrites an href only when both the link text and remote URL match exactly; otherwise the original href is kept. Rewritten local paths do not get `target="_blank"`.
-- `sanitize-html` is CommonJS; the npm override keeps `htmlparser2` on its CommonJS-capable 10.x line. Verify sanitizer compatibility before changing or removing that override.
-- Keep remote HTML restricted to allowed HTTP(S)/mailto schemes.
+- `isomorphic-dompurify` is ESM-compatible and uses `jsdom` server-side. DOMPurify serializes boolean attributes as `attr=""` and void elements without a self-closing slash (standard HTML5). Keep remote HTML restricted to allowed HTTP(S)/mailto schemes.
 - The sticky header, flexible main panel, and footer are part of the fixed shell around the remote content.
 - Astro scoped styles apply by default; use `:global()` for selectors that need to target elements inside globally supplied Markdown HTML.
 

@@ -18,9 +18,9 @@
   "dependencies": {
     "@astrojs/node": "^11.1.14",
     "astro": "^7.4.13",
+    "isomorphic-dompurify": "^4.9.0",
     "marked": "^18.4.0",
-    "marked-gfm-heading-id": "^4.1.4",
-    "sanitize-html": "^2.18.2"
+    "marked-gfm-heading-id": "^4.1.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

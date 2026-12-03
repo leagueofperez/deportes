@@ -150,7 +150,7 @@ extraction, rendering, and sanitization live in `src/lib/markdown.js`.
 - Named page sections that share a Markdown URL reuse one raw fetch; rendered HTML is cached per section.
 - On Netlify and Vercel, the short in-memory cache helps little across cold starts; the `s-maxage` Cache-Control headers are what the CDN uses.
 - `marked` converts Markdown to HTML.
-- `sanitize-html` removes unsafe markup and attributes before HTML is inserted.
+- `isomorphic-dompurify` removes unsafe markup and attributes before HTML is inserted. `<details>` and `<summary>` are supported, including the `open` attribute.
 - If fetching or processing fails, the fixed page layout remains available and an error message is shown.
 
 ### Render multiple remote sources

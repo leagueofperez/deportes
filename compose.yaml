@@ -7,8 +7,10 @@ services:
       context: .
       dockerfile: Dockerfile
     image: deportes-web
+    networks:
+     - npm_network
     ports:
-      - '4321:4321'
+      - '18765:4321'
     env_file:
       - path: .env
         required: false
@@ -18,3 +20,7 @@ services:
       REMOTE_MARKDOWN_SOURCES: '${REMOTE_MARKDOWN_SOURCES:-}'
       REMOTE_LINK_REWRITES: '${REMOTE_LINK_REWRITES:-}'
     restart: unless-stopped
+
+networks:
+  npm_network:
+    external: true

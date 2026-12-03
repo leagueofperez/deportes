@@ -1,7 +1,7 @@
 import { resolveRemoteLinkHref } from '@lib/remote-link-rewrites.js'
+import DOMPurify from 'isomorphic-dompurify'
 import { marked, Renderer } from 'marked'
 import { gfmHeadingId } from 'marked-gfm-heading-id'
-import sanitizeHtml from 'sanitize-html'
 
 // Registrar extensión de headings
 const headingIds = gfmHeadingId()
@@ -36,52 +36,46 @@ marked.use({
     }
   }
 })
-const ALLOWED_TAGS = sanitizeHtml.defaults.allowedTags.concat([
-  'img',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'del',
-  'input'
-])
+const ALLOWED_TAGS = [
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'p', 'br', 'hr',
+  'ul', 'ol', 'li',
+  'blockquote', 'pre', 'code',
+  'strong', 'em', 'del', 's', 'b', 'i',
+  'a', 'img',
+  'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  'input',
+  'details', 'summary'
+]
 
-const SANITIZE_OPTIONS = {
-  allowedTags: ALLOWED_TAGS,
-  allowedAttributes: {
-    a: ['href', 'name', 'target', 'rel', 'class', 'aria-label'],
-    img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'decoding'],
-    input: ['type', 'checked', 'disabled'],
-    h1: ['id'],
-    h2: ['id'],
-    h3: ['id'],
-    h4: ['id'],
-    h5: ['id'],
-    h6: ['id']
-  },
-  allowedSchemes: ['http', 'https', 'mailto'],
-  transformTags: {
-    a: (tagName, attribs) =>
-      /^(?:https?:|mailto:)/i.test(attribs.href ?? '')
-        ? {
-            tagName,
-            attribs: {
-              ...attribs,
-              target: '_blank',
-              rel: 'noopener noreferrer'
-            }
-          }
-        : { tagName, attribs },
-    img: (tagName, attribs) => ({
-      tagName,
-      attribs: {
-        ...attribs,
-        loading: 'lazy',
-        decoding: 'async'
-      }
-    })
-  }
+const DOMPURIFY_CONFIG = {
+  ALLOWED_TAGS,
+  ALLOWED_ATTR: [
+    'href', 'name', 'target', 'rel', 'class', 'aria-label', // a
+    'src', 'alt', 'title', 'width', 'height', 'loading', 'decoding', // img
+    'type', 'checked', 'disabled', // input
+    'id', // headings
+    'open' // details
+  ],
+  ALLOW_DATA_ATTR: false,
+  FORCE_BODY: false
 }
+
+// Add target="_blank" rel="noopener noreferrer" to external links and
+// lazy-load attributes to images.
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName === 'A') {
+    const href = node.getAttribute('href') ?? ''
+    if (/^(?:https?:|mailto:)/i.test(href)) {
+      node.setAttribute('target', '_blank')
+      node.setAttribute('rel', 'noopener noreferrer')
+    }
+  }
+  if (node.tagName === 'IMG') {
+    node.setAttribute('loading', 'lazy')
+    node.setAttribute('decoding', 'async')
+  }
+})
 
 /**
  * Select an exact-line section from Markdown source.
@@ -142,5 +136,5 @@ export const renderMarkdown = async (markdown) => {
     breaks: false
   })
 
-  return sanitizeHtml(html, SANITIZE_OPTIONS)
+  return DOMPurify.sanitize(html, DOMPURIFY_CONFIG)
 }
