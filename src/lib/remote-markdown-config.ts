@@ -1,7 +1,4 @@
-import type {
-  RemoteMarkdownConfig,
-  RemoteMarkdownSourceEntry
-} from '@app-types/types'
+import type { RemoteMarkdownConfig, RemoteSourceConfig } from '@app-types/types'
 
 const SOURCE_ID_RE = /^[a-zA-Z][a-zA-Z0-9_]*$/
 
@@ -18,45 +15,115 @@ const firstConfiguredValue = (
   return undefined
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
 /**
- * Parse and validate the REMOTE_MARKDOWN_SOURCES JSON array.
- * Throws on malformed JSON or duplicate source identifiers.
+ * Parse the keyed REMOTE_SOURCES object. Legacy REMOTE_MARKDOWN_SOURCES arrays
+ * are normalized into the same map while deployments transition.
  */
-const parseSourcesJson = (raw: string): RemoteMarkdownSourceEntry[] => {
+const parseSourcesJson = (
+  raw: string,
+  variableName: string
+): Map<string, RemoteSourceConfig> => {
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch (cause) {
-    throw new Error('REMOTE_MARKDOWN_SOURCES must contain valid JSON.', {
+    throw new Error(`${variableName} must contain valid JSON.`, {
       cause
     })
   }
 
-  if (!Array.isArray(parsed)) {
-    throw new Error('REMOTE_MARKDOWN_SOURCES must be a JSON array.')
-  }
-
-  const seen = new Set<string>()
-  for (const entry of parsed as RemoteMarkdownSourceEntry[]) {
-    const id = entry.source?.toUpperCase()
-    if (seen.has(id)) {
+  const sources = new Map<string, RemoteSourceConfig>()
+  const addSource = (
+    source: string,
+    config: unknown,
+    markers: { start?: unknown; end?: unknown; timeoutMs?: unknown }
+  ): void => {
+    if (!SOURCE_ID_RE.test(source)) {
       throw new Error(
-        `Duplicate source in REMOTE_MARKDOWN_SOURCES: ${entry.source}`
+        'Remote Markdown source identifiers must begin with a letter and contain only letters, numbers, or underscores.'
       )
     }
-    seen.add(id)
+
+    const key = source.toLowerCase()
+    if (sources.has(key)) {
+      throw new Error(`Duplicate source in ${variableName}: ${source}`)
+    }
+
+    if (
+      !isRecord(config) ||
+      typeof config.url !== 'string' ||
+      config.url.trim() === '' ||
+      (markers.start !== undefined && typeof markers.start !== 'string') ||
+      (markers.end !== undefined && typeof markers.end !== 'string') ||
+      (markers.timeoutMs !== undefined &&
+        typeof markers.timeoutMs !== 'string' &&
+        typeof markers.timeoutMs !== 'number')
+    ) {
+      throw new Error(
+        `Invalid ${variableName} entry for source "${source}": url must be non-empty and optional fields must be valid.`
+      )
+    }
+
+    sources.set(key, {
+      url: config.url,
+      timeoutMs: markers.timeoutMs,
+      start: markers.start,
+      end: markers.end
+    })
   }
 
-  return parsed as RemoteMarkdownSourceEntry[]
+  if (variableName === 'REMOTE_MARKDOWN_SOURCES') {
+    if (!Array.isArray(parsed)) {
+      throw new Error('REMOTE_MARKDOWN_SOURCES must be a JSON array.')
+    }
+
+    for (const [index, rawEntry] of parsed.entries()) {
+      if (!isRecord(rawEntry) || typeof rawEntry.source !== 'string') {
+        throw new Error(
+          `Invalid ${variableName} entry at index ${index}: source is required.`
+        )
+      }
+
+      addSource(rawEntry.source, rawEntry, {
+        start: rawEntry.start ?? rawEntry.from ?? rawEntry.fromMarker,
+        end: rawEntry.end ?? rawEntry.to ?? rawEntry.toMarker,
+        timeoutMs: rawEntry.timeoutMs
+      })
+    }
+    return sources
+  }
+
+  if (!isRecord(parsed)) {
+    throw new Error('REMOTE_SOURCES must be a JSON object.')
+  }
+
+  for (const [source, config] of Object.entries(parsed)) {
+    if (!isRecord(config)) {
+      throw new Error(
+        `Invalid ${variableName} entry for source "${source}": expected an object.`
+      )
+    }
+    addSource(source, config, {
+      start: config.start,
+      end: config.end,
+      timeoutMs: config.timeoutMs
+    })
+  }
+
+  return sources
 }
 
 /**
  * Resolve the fetch configuration for a named remote Markdown source.
  *
- * Sources are looked up in REMOTE_MARKDOWN_SOURCES (a JSON array of source
- * entries). Falls back to the legacy single-source environment variables
- * (REMOTE_MARKDOWN_URL, REMOTE_MARKDOWN_FROM, REMOTE_MARKDOWN_TO,
- * REMOTE_MARKDOWN_TIMEOUT_MS) when no source identifier is supplied.
+ * Sources are looked up in REMOTE_SOURCES (a map of source identifiers to
+ * configuration objects). Legacy REMOTE_MARKDOWN_SOURCES arrays remain
+ * supported. Without a source identifier, falls back to the single-source
+ * environment variables (REMOTE_MARKDOWN_URL, REMOTE_MARKDOWN_FROM,
+ * REMOTE_MARKDOWN_TO, REMOTE_MARKDOWN_TIMEOUT_MS).
  *
  * Runtime values override build-time values; empty strings are treated as
  * unset so Docker Compose `${VAR:-}` interpolation falls through.
@@ -78,39 +145,38 @@ export const resolveRemoteMarkdownConfig = (
       )
     }
 
-    const sourcesJson = firstConfiguredValue(
-      runtimeEnv?.REMOTE_MARKDOWN_SOURCES,
-      buildEnv?.REMOTE_MARKDOWN_SOURCES
-    )
-
-    if (!sourcesJson) {
-      return {
-        url: undefined,
-        timeoutMs: undefined,
-        fromMarker: undefined,
-        toMarker: undefined
+    const candidates = [
+      { value: runtimeEnv?.REMOTE_SOURCES, name: 'REMOTE_SOURCES' },
+      {
+        value: runtimeEnv?.REMOTE_MARKDOWN_SOURCES,
+        name: 'REMOTE_MARKDOWN_SOURCES'
+      },
+      { value: buildEnv?.REMOTE_SOURCES, name: 'REMOTE_SOURCES' },
+      {
+        value: buildEnv?.REMOTE_MARKDOWN_SOURCES,
+        name: 'REMOTE_MARKDOWN_SOURCES'
       }
-    }
+    ]
 
-    const entries = parseSourcesJson(sourcesJson)
-    const entry = entries.find(
-      (e) => e.source?.toLowerCase() === source.toLowerCase()
-    )
+    for (const candidate of candidates) {
+      if (!candidate.value) continue
 
-    if (!entry) {
+      const entry = parseSourcesJson(candidate.value, candidate.name).get(
+        source.toLowerCase()
+      )
       return {
-        url: undefined,
-        timeoutMs: undefined,
-        fromMarker: undefined,
-        toMarker: undefined
+        url: entry?.url,
+        timeoutMs: entry?.timeoutMs,
+        fromMarker: entry?.start,
+        toMarker: entry?.end
       }
     }
 
     return {
-      url: entry.url,
-      timeoutMs: entry.timeoutMs,
-      fromMarker: entry.from ?? entry.fromMarker,
-      toMarker: entry.to ?? entry.toMarker
+      url: undefined,
+      timeoutMs: undefined,
+      fromMarker: undefined,
+      toMarker: undefined
     }
   }
 

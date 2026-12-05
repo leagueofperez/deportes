@@ -1,5 +1,6 @@
 export interface RemoteSourceConfig {
   url: string
+  timeoutMs?: number | string
   start?: string
   end?: string
 }

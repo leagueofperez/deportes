@@ -14,7 +14,7 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` and set `REMOTE_MARKDOWN_SOURCES` to the JSON array of named Markdown
+Edit `.env` and set `REMOTE_SOURCES` to the JSON object of named Markdown
 sources used by the page sections. Set `SITE_URL` to the public HTTP(S) origin
 of the site (for example, `https://sports.example.com`). It is used to generate
 canonical, Open Graph, JSON-LD, robots, and sitemap URLs; configure the
@@ -76,7 +76,7 @@ npm run start
 ```
 
 The Node adapter emits a standalone server in `dist/`. Set
-`REMOTE_MARKDOWN_SOURCES` in the production environment before starting the
+`REMOTE_SOURCES` in the production environment before starting the
 server.
 
 ## Deploy to Netlify
@@ -91,11 +91,11 @@ The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.2
 
 Import the repository into Vercel and deploy from the repository root. `vercel.json` selects `npm run build:vercel`, which builds with the Astro Vercel adapter configured in `astro.config.vercel.mjs`.
 
-Configure `SITE_URL`, `REMOTE_MARKDOWN_SOURCES`, and any optional `REMOTE_LINK_REWRITES`, `TWITTER_SITE`, or `REMOTE_MARKDOWN_CACHE_TTL_MS` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
+Configure `SITE_URL`, `REMOTE_SOURCES`, and any optional `REMOTE_LINK_REWRITES`, `TWITTER_SITE`, or `REMOTE_MARKDOWN_CACHE_TTL_MS` values in Vercel's project environment settings for the environments you deploy. They are read by the SSR function at request time.
 
 ## Deploy to Render
 
-Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_MARKDOWN_SOURCES` and optional `REMOTE_LINK_REWRITES` JSON values in Render. The optional timeout defaults to `8000` ms and the in-process Markdown cache TTL defaults to `60000` ms.
+Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_SOURCES` and optional `REMOTE_LINK_REWRITES` JSON values in Render. The optional timeout defaults to `8000` ms and the in-process Markdown cache TTL defaults to `60000` ms.
 
 Set the prompted `SITE_URL` to the public origin after creating the Render service. The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
 
@@ -105,7 +105,7 @@ The included `compose.yaml` builds the production image and passes the values fr
 
 ```bash
 cp .env.example .env
-# Edit .env and set REMOTE_MARKDOWN_SOURCES.
+# Edit .env and set REMOTE_SOURCES.
 docker compose up --build
 ```
 
@@ -116,7 +116,7 @@ The image includes a `HEALTHCHECK` that requests `GET /health`; inspect containe
 Shell environment values take precedence over `.env`; for example:
 
 ```bash
-REMOTE_MARKDOWN_SOURCES='[{"source":"sports_top","url":"https://example.com/content.md"}]' docker compose up --build
+REMOTE_SOURCES='{"sports_top":{"url":"https://example.com/content.md"}}' docker compose up --build
 ```
 
 ## Run with Docker
@@ -127,7 +127,7 @@ To build and run the image directly instead of using Compose:
 docker build -t deportes-web .
 docker run --rm -p 4321:4321 \
   -e SITE_URL=https://sports.example.com \
-  -e 'REMOTE_MARKDOWN_SOURCES=[{"source":"sports_top","url":"https://example.com/content.md","from":"# Start","to":"# End"}]' \
+  -e 'REMOTE_SOURCES={"sports_top":{"url":"https://example.com/content.md","start":"# Start","end":"# End"}}' \
   deportes-web
 ```
 
@@ -162,13 +162,12 @@ Render the component more than once and assign each instance a source identifier
 <RemoteMarkdown source="news" title="Noticias" />
 ```
 
-Configure `REMOTE_MARKDOWN_SOURCES` as a JSON array of source objects. Each
-object requires a unique `source` identifier and a `url`; optional fields are
-`timeoutMs`, `from`, and `to`. The section start is included and the end is
-excluded:
+Configure `REMOTE_SOURCES` as a JSON object keyed by source identifier. Each
+value requires a `url`; optional fields are `timeoutMs`, `start`, and `end`.
+The section start is included and the end is excluded:
 
 ```env
-REMOTE_MARKDOWN_SOURCES='[{"source":"sports","url":"https://sports.example/content.md","timeoutMs":8000,"from":"# Start","to":"# End"},{"source":"news","url":"https://news.example/content.md"}]'
+REMOTE_SOURCES='{"sports":{"url":"https://sports.example/content.md","timeoutMs":8000,"start":"# Start","end":"# End"},"news":{"url":"https://news.example/content.md"}}'
 ```
 
 Source identifiers must start with a letter and contain only letters, numbers,
@@ -179,8 +178,10 @@ Without a `source` prop, the existing `REMOTE_MARKDOWN_URL` and related
 variables remain in use. A named source with no URL configured shows the
 existing not-configured message instead of falling back to the legacy source.
 For Docker Compose, put the JSON value in `.env`; `compose.yaml` passes it to
-the server container. For hosted deployments, configure
-`REMOTE_MARKDOWN_SOURCES` in the service's server-side environment settings.
+the server container. For hosted deployments, configure `REMOTE_SOURCES` in
+the service's server-side environment settings. Existing deployments may
+continue using the legacy `REMOTE_MARKDOWN_SOURCES` array during migration;
+`REMOTE_SOURCES` takes precedence when both variables are set at runtime.
 
 `REMOTE_LINK_REWRITES` is an optional JSON array of `{ "text", "url", "path" }`
 objects. A remote link is rewritten to the site path only when its visible text
@@ -192,8 +193,9 @@ REMOTE_LINK_REWRITES='[{"text":"VPN","url":"https://example.com/vpn","path":"/vp
 
 ## Security notes
 
-`REMOTE_MARKDOWN_URL` and URLs in `REMOTE_MARKDOWN_SOURCES` are server-side
-configuration. Do not let visitors supply them directly; doing so could
+`REMOTE_MARKDOWN_URL` and URLs in `REMOTE_SOURCES` or the legacy
+`REMOTE_MARKDOWN_SOURCES` are server-side configuration. Do not let visitors
+supply them directly; doing so could
 introduce server-side request forgery (SSRF). Prefer trusted, fixed content
 hosts. If a source is private, add authentication to the fetch request using
 server-side environment variables.
