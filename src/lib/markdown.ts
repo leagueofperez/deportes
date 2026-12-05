@@ -1,3 +1,4 @@
+import { resolveRemoteLinkRewrites } from '@lib/remote-link-rewrites.js'
 import DOMPurify from 'isomorphic-dompurify'
 import {
   defineHastPlugin,
@@ -19,6 +20,7 @@ export interface ExtractOptions {
  * - Throws when the end marker appears before the start marker.
  * - Normalises CRLF to LF before scanning.
  * - Matches markers after trimming surrounding whitespace.
+ * - When only toMarker is set, index 0 is a valid end boundary.
  */
 export const extractMarkdownSection = (
   md: string,
@@ -44,9 +46,16 @@ export const extractMarkdownSection = (
     const anyIdx = lines.findIndex((line) => line.trim() === toMarker.trim())
     if (anyIdx === -1) throw new Error(`End marker not found: ${toMarker}`)
 
-    const afterStart = lines.findIndex(
-      (line, i) => i > startIndex && line.trim() === toMarker.trim()
-    )
+    // When fromMarker is set, the end must come after the start.
+    // When only toMarker is set, index 0 is a valid end boundary (startIndex is 0
+    // and we must use >= rather than > to allow the first line as a boundary).
+    const searchPredicate = fromMarker
+      ? (line: string, i: number) =>
+          i > startIndex && line.trim() === toMarker.trim()
+      : (line: string, i: number) =>
+          i >= startIndex && line.trim() === toMarker.trim()
+
+    const afterStart = lines.findIndex(searchPredicate)
     if (afterStart === -1)
       throw new Error('End marker occurs before start marker.')
     endIndex = afterStart
@@ -93,10 +102,12 @@ const makeHeadingPlugin = (
   })
 
 /**
- * Open external links in a new tab; rewrite exact text+url pairs to local
- * paths (same-tab). Fragment links (#...) are left unchanged.
+ * Open external HTTP(S)/mailto links in a new tab; rewrite exact text+url pairs
+ * to local paths (same-tab). Fragment and relative-path links stay in the tab.
  */
-const makeLinkPlugin = (rewrites: RewriteRule[]): HastPluginDefinition =>
+const makeLinkPlugin = (
+  rewrites: ReturnType<typeof resolveRemoteLinkRewrites>
+): HastPluginDefinition =>
   defineHastPlugin({
     name: 'links',
     element: {
@@ -104,8 +115,7 @@ const makeLinkPlugin = (rewrites: RewriteRule[]): HastPluginDefinition =>
       visit(node, ctx) {
         const href = (node.properties?.href as string | undefined) ?? ''
 
-        // Fragment and local links: leave as-is.
-        if (href.startsWith('#') || href.startsWith('/')) return
+        if (!/^(?:https?:|mailto:)/i.test(href)) return
 
         // Check for a configured rewrite rule (exact text + url match).
         const text = ctx.textContent(node)
@@ -142,22 +152,89 @@ const imgPlugin: HastPluginDefinition = defineHastPlugin({
 // ---------------------------------------------------------------------------
 
 /**
+ * Allowed HTML tags for DOMPurify — explicit allowlist so raw HTML in
+ * remote sources cannot introduce forms, scripts, or interactive controls.
+ */
+const ALLOWED_TAGS = [
+  'p',
+  'a',
+  'b',
+  'strong',
+  'em',
+  'i',
+  's',
+  'del',
+  'ul',
+  'ol',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'blockquote',
+  'code',
+  'pre',
+  'kbd',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'img',
+  'hr',
+  'br',
+  'details',
+  'summary',
+  'input' // task-list checkboxes (type=checkbox, disabled)
+]
+
+const ALLOWED_ATTR = [
+  'href',
+  'src',
+  'alt',
+  'id',
+  'class',
+  'aria-label',
+  'name',
+  'title',
+  'width',
+  'height',
+  'loading',
+  'decoding',
+  'target',
+  'rel',
+  'open',
+  'type',
+  'checked',
+  'disabled' // task-list checkboxes
+]
+
+/**
  * Render a Markdown string to sanitised HTML using satteri.
  *
  * Rules applied:
  * - H1 headings are demoted to H2 (remote content is subordinate).
  * - Every heading receives a unique anchor link (same-tab navigation).
- * - External links open in a new tab with rel="noopener noreferrer".
+ * - External HTTP(S)/mailto links open in a new tab (rel="noopener noreferrer").
+ * - Fragment, root-relative, and relative-path links stay in the same tab.
  * - Exact text+url pairs matching REMOTE_LINK_REWRITES are rewritten to local paths.
  * - Images are marked for lazy decoding (both Markdown and inline HTML).
- * - Unsafe markup and attributes (scripts, javascript: hrefs, event handlers)
- *   are stripped by DOMPurify.
+ * - Sanitisation uses an explicit ALLOWED_TAGS/ALLOWED_ATTR allowlist so
+ *   raw HTML in sources cannot introduce forms, controls, or styling.
+ * - A DOMPurify afterSanitizeAttributes hook forces rel="noopener noreferrer"
+ *   on any external anchor that survived sanitisation (covers raw HTML links).
  * - GFM tables and task lists are enabled.
  * - details/summary elements are allowed through.
  */
-export const renderMarkdown = async (markdown: string): Promise<string> => {
+export const renderMarkdown = async (
+  markdown: string,
+  rewriteEnvironment?: Parameters<typeof resolveRemoteLinkRewrites>[0]
+): Promise<string> => {
   const slugCounters = new Map<string, number>()
-  const rewrites = loadLinkRewrites()
+  const rewrites = resolveRemoteLinkRewrites(rewriteEnvironment)
 
   const { html: raw } = markdownToHtml(markdown, {
     hastPlugins: [
@@ -167,20 +244,33 @@ export const renderMarkdown = async (markdown: string): Promise<string> => {
     ]
   }) as MarkdownToHtmlResult
 
-  // Apply DOMPurify after satteri to strip any unsafe raw HTML in the source.
-  // The afterSanitizeAttributes hook adds loading/decoding to inline <img> tags
-  // that weren't processed by the satteri img plugin.
+  // Apply DOMPurify after satteri.
+  // - Explicit allowlist prevents forms/controls from raw HTML sources.
+  // - afterSanitizeAttributes hooks enforce lazy loading on all images and
+  //   rel="noopener noreferrer" on all external anchors (including raw HTML
+  //   links that satteri kept opaque and the HAST link plugin never saw).
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     if (node.tagName === 'IMG') {
       node.setAttribute('loading', 'lazy')
       node.setAttribute('decoding', 'async')
     }
+    if (node.tagName === 'A') {
+      const href = node.getAttribute('href') ?? ''
+      const opensNewTab =
+        node.getAttribute('target')?.toLowerCase() === '_blank'
+      const isExternal = /^(?:https?:|mailto:)/i.test(href)
+      if (isExternal) {
+        node.setAttribute('target', '_blank')
+      }
+      if (isExternal || opensNewTab) {
+        node.setAttribute('rel', 'noopener noreferrer')
+      }
+    }
   })
 
   const clean = DOMPurify.sanitize(raw, {
-    ADD_TAGS: ['details', 'summary'],
-    ADD_ATTR: ['open', 'loading', 'decoding', 'target', 'rel', 'aria-label'],
-    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
+    ALLOWED_TAGS,
+    ALLOWED_ATTR,
     ALLOW_DATA_ATTR: false
   })
 
@@ -193,10 +283,14 @@ export const renderMarkdown = async (markdown: string): Promise<string> => {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Generate a URL-safe slug from heading text while preserving Unicode letters.
+ */
 const slugify = (text: string, counters: Map<string, number>): string => {
   const base = text
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '') // keep Unicode letters, numbers, spaces, hyphens
     .trim()
     .replace(/[\s_]+/g, '-')
     .replace(/-+/g, '-')
@@ -204,21 +298,4 @@ const slugify = (text: string, counters: Map<string, number>): string => {
   const count = counters.get(base) ?? 0
   counters.set(base, count + 1)
   return count === 0 ? base : `${base}-${count}`
-}
-
-interface RewriteRule {
-  text: string
-  url: string
-  path: string
-}
-
-const loadLinkRewrites = (): RewriteRule[] => {
-  const raw =
-    (typeof process !== 'undefined' && process.env?.REMOTE_LINK_REWRITES) || ''
-  if (!raw) return []
-  try {
-    return JSON.parse(raw) as RewriteRule[]
-  } catch {
-    return []
-  }
 }

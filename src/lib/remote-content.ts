@@ -34,6 +34,7 @@ interface LoadPageContentOptions {
    * already owns the response.
    */
   updateResponse?: boolean
+  buildEnv?: Record<string, string | undefined>
 }
 
 /**
@@ -46,12 +47,15 @@ interface LoadPageContentOptions {
 export const loadPageContent = async (
   source: string,
   Astro: AstroResponseContext,
-  { updateResponse = true }: LoadPageContentOptions = {}
+  {
+    updateResponse = true,
+    buildEnv = import.meta.env
+  }: LoadPageContentOptions = {}
 ): Promise<RenderedContent> => {
   let config
   try {
-    config = resolveRemoteMarkdownConfig(source)
-    resolveRemoteLinkRewrites()
+    config = resolveRemoteMarkdownConfig(source, { buildEnv })
+    resolveRemoteLinkRewrites({ buildEnv })
   } catch (err) {
     console.error('Remote Markdown configuration error:', err)
     if (updateResponse) {

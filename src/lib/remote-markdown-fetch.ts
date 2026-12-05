@@ -60,7 +60,7 @@ export const fetchMarkdown = async (
     }
 
     const contentType = response.headers.get('content-type') ?? ''
-    const baseType = contentType.split(';')[0].trim()
+    const baseType = contentType.split(';')[0].trim().toLowerCase()
     if (
       baseType &&
       !ACCEPTED_CONTENT_TYPES.some((t) => baseType.startsWith(t))
@@ -78,14 +78,42 @@ export const fetchMarkdown = async (
       )
     }
 
-    // Read the full body as a buffer so we can measure its actual byte length.
-    // This also keeps the AbortController alive through the body read, so the
-    // timeout bounds the complete transfer rather than just headers.
-    const buffer = await response.arrayBuffer()
-    if (buffer.byteLength > maxBytes) {
-      throw new Error(
-        `Markdown source exceeds the maximum allowed size of ${maxBytes} bytes.`
-      )
+    const reader = response.body?.getReader()
+    if (!reader) {
+      const buffer = new Uint8Array(await response.arrayBuffer())
+      if (buffer.byteLength > maxBytes) {
+        throw new Error(
+          `Markdown source exceeds the maximum allowed size of ${maxBytes} bytes.`
+        )
+      }
+      return new TextDecoder().decode(buffer)
+    }
+
+    const chunks: Uint8Array[] = []
+    let receivedBytes = 0
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        receivedBytes += value.byteLength
+        if (receivedBytes > maxBytes) {
+          await reader.cancel()
+          throw new Error(
+            `Markdown source exceeds the maximum allowed size of ${maxBytes} bytes.`
+          )
+        }
+        chunks.push(value)
+      }
+    } finally {
+      reader.releaseLock()
+    }
+
+    const buffer = new Uint8Array(receivedBytes)
+    let offset = 0
+    for (const chunk of chunks) {
+      buffer.set(chunk, offset)
+      offset += chunk.byteLength
     }
 
     return new TextDecoder().decode(buffer)

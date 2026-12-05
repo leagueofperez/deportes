@@ -125,6 +125,12 @@ describe('extractMarkdownSection', () => {
       })
     ).toBe('# Start\ncontent')
   })
+
+  it('honors an end marker on the first line when no start marker is set', () => {
+    expect(
+      extractMarkdownSection('# End\nbody\nmore', { toMarker: '# End' })
+    ).toBe('')
+  })
 })
 
 describe('renderMarkdown', () => {
@@ -265,5 +271,62 @@ describe('renderMarkdown', () => {
 
     expect(html).toContain('<details>')
     expect(html).not.toContain('open')
+  })
+
+  it('keeps relative links in the same tab', async () => {
+    const html = await renderMarkdown('[Guide](./guide)')
+
+    expect(html).toContain('href="./guide"')
+    expect(html).not.toContain('target="_blank"')
+  })
+
+  it('strips interactive raw HTML elements (forms, buttons)', async () => {
+    const html = await renderMarkdown(
+      '<form action="http://evil.com"><input type="text"><button>Submit</button></form>'
+    )
+
+    expect(html).not.toContain('<form')
+    expect(html).not.toContain('<button')
+  })
+
+  it('forces rel="noopener noreferrer" on raw HTML external links', async () => {
+    const html = await renderMarkdown(
+      '<a href="HTTPS://evil.com" target="_blank" rel="opener">click</a>'
+    )
+
+    expect(html).toContain('rel="noopener noreferrer"')
+    expect(html).not.toContain('rel="opener"')
+  })
+
+  it('generates Unicode-aware slugs for accented headings', async () => {
+    const html = await renderMarkdown('## Información')
+
+    expect(html).toContain('id="información"')
+    expect(html).toContain('href="#información"')
+  })
+
+  it('uses rewrite rules from the Astro build environment', async () => {
+    const rule = {
+      text: 'VPN',
+      url: 'https://example.com/vpn',
+      path: '/vpn'
+    }
+
+    const html = await renderMarkdown('[VPN](https://example.com/vpn)', {
+      runtimeEnv: {},
+      buildEnv: {
+        REMOTE_LINK_REWRITES: JSON.stringify([rule])
+      }
+    })
+
+    expect(html).toContain('href="/vpn"')
+    expect(html).not.toContain('target="_blank"')
+  })
+
+  it('opens mailto links in a new tab', async () => {
+    const html = await renderMarkdown('[Email](mailto:hello@example.com)')
+
+    expect(html).toContain('target="_blank"')
+    expect(html).toContain('rel="noopener noreferrer"')
   })
 })

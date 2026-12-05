@@ -19,6 +19,13 @@ const createResponse = (
 ) => ({
   ok,
   status,
+  body: new ReadableStream({
+    start(controller) {
+      const bytes = new TextEncoder().encode(body)
+      if (bytes.byteLength > 0) controller.enqueue(bytes)
+      controller.close()
+    }
+  }),
   headers: {
     get: (name) => headers[name.toLowerCase()] ?? null
   },
@@ -279,6 +286,18 @@ describe('fetchMarkdown', () => {
     )
   })
 
+  it('accepts mixed-case content types', async () => {
+    const fetchImpl = vi.fn(async () =>
+      createResponse('# Hello', {
+        headers: { 'content-type': 'Text/Markdown; charset=utf-8' }
+      })
+    )
+
+    await expect(
+      fetchMarkdown('https://example.com/content.md', { fetchImpl })
+    ).resolves.toBe('# Hello')
+  })
+
   it('rejects responses that exceed the maximum size', async () => {
     const fetchImpl = vi.fn(async () =>
       createResponse('x'.repeat(100), {
@@ -346,12 +365,25 @@ describe('fetchMarkdown', () => {
   })
 
   it('rejects oversized bodies even when Content-Length is absent', async () => {
-    const bigBody = new ArrayBuffer(MAX_MARKDOWN_BYTES + 1)
+    let canceled = false
+    let chunkIndex = 0
     const fetchImpl = vi.fn(async () => ({
       ok: true,
       status: 200,
       headers: { get: () => null },
-      arrayBuffer: async () => bigBody
+      body: new ReadableStream({
+        pull(controller) {
+          if (chunkIndex === 0) {
+            controller.enqueue(new Uint8Array(MAX_MARKDOWN_BYTES))
+          } else {
+            controller.enqueue(new Uint8Array(1))
+          }
+          chunkIndex += 1
+        },
+        cancel() {
+          canceled = true
+        }
+      })
     }))
 
     await expect(
@@ -362,6 +394,7 @@ describe('fetchMarkdown', () => {
     ).rejects.toThrow(
       `Markdown source exceeds the maximum allowed size of ${MAX_MARKDOWN_BYTES} bytes.`
     )
+    expect(canceled).toBe(true)
   })
 })
 
@@ -520,5 +553,76 @@ describe('loadRemoteMarkdown', () => {
     const second = await loadRemoteMarkdown(opts)
     expect(second.error).toBe('')
     expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('serves stale content when a cache refresh fails', async () => {
+    // First call succeeds and populates both caches.
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(createResponse('# Hello\n\nContent'))
+      .mockRejectedValueOnce(new Error('Upstream down'))
+
+    const logger = createLogger()
+    const opts = {
+      url: 'https://example.com/stale.md',
+      cacheTtlMs: 0,
+      fetchImpl,
+      logger
+    }
+
+    const first = await loadRemoteMarkdown(opts)
+    expect(first.error).toBe('')
+
+    // Second call: TTL=0 means expired; refresh fails → stale HTML is served.
+    const second = await loadRemoteMarkdown(opts)
+    expect(second.error).toBe('')
+    expect(second.html).toBe(first.html)
+    expect(logger.error).toHaveBeenCalledWith(
+      'Serving stale content after refresh failure:',
+      expect.any(Error)
+    )
+  })
+
+  it('does not mask section errors with stale rendered content', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(createResponse('# Start\n\nContent'))
+      .mockResolvedValueOnce(createResponse('# Changed\n\nNew content'))
+    const logger = createLogger()
+    const opts = {
+      url: 'https://example.com/section.md',
+      fromMarker: '# Start',
+      cacheTtlMs: 0,
+      fetchImpl,
+      logger
+    }
+
+    const first = await loadRemoteMarkdown(opts)
+    expect(first.error).toBe('')
+
+    const second = await loadRemoteMarkdown(opts)
+    expect(second).toEqual({ html: '', error: ERROR_MESSAGES.unavailable })
+    expect(logger.error).toHaveBeenLastCalledWith(
+      'Unable to load remote Markdown:',
+      expect.any(Error)
+    )
+  })
+
+  it('skips fetch and render on a rendered-cache hit', async () => {
+    const fetchImpl = vi.fn(async () => createResponse('# Hello\n\nContent'))
+    const logger = createLogger()
+    const opts = {
+      url: 'https://example.com/cached.md',
+      cacheTtlMs: 60_000,
+      fetchImpl,
+      logger
+    }
+
+    const first = await loadRemoteMarkdown(opts)
+    const second = await loadRemoteMarkdown(opts)
+
+    // Fetch was called only once; second result came from the rendered cache.
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(second.html).toBe(first.html)
   })
 })
