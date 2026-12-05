@@ -10,6 +10,8 @@ services:
         value: 0.0.0.0
       - key: SITE_URL
         sync: false
+      - key: REMOTE_SOURCES
+        sync: false
       - key: REMOTE_MARKDOWN_SOURCES
         sync: false
       - key: REMOTE_LINK_REWRITES

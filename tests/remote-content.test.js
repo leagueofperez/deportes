@@ -26,15 +26,14 @@ const createAstro = () => ({
 beforeEach(() => {
   clearRemoteMarkdownCache()
   vi.stubEnv(
-    'REMOTE_MARKDOWN_SOURCES',
-    JSON.stringify([
-      {
-        source: 'sports_center',
+    'REMOTE_SOURCES',
+    JSON.stringify({
+      sports_center: {
         url: 'https://example.com/content.md',
-        from: '# Lists',
-        to: '# Tables'
+        start: '# Lists',
+        end: '# Tables'
       }
-    ])
+    })
   )
 })
 
@@ -82,7 +81,7 @@ describe('loadPageContent', () => {
   })
 
   it('returns 503 when the named source is not configured', async () => {
-    vi.stubEnv('REMOTE_MARKDOWN_SOURCES', '[]')
+    vi.stubEnv('REMOTE_SOURCES', '{}')
 
     const Astro = createAstro()
     const content = await loadPageContent('sports_center', Astro)
@@ -129,7 +128,7 @@ describe('loadPageContent', () => {
   })
 
   it('uses the build-time source configuration when runtime is unset', async () => {
-    vi.stubEnv('REMOTE_MARKDOWN_SOURCES', '')
+    vi.stubEnv('REMOTE_SOURCES', '')
     const fetchImpl = vi.fn(async () =>
       createResponse('# Build source\n\nAvailable')
     )
@@ -137,12 +136,11 @@ describe('loadPageContent', () => {
 
     const content = await loadPageContent('build_only', createAstro(), {
       buildEnv: {
-        REMOTE_MARKDOWN_SOURCES: JSON.stringify([
-          {
-            source: 'build_only',
+        REMOTE_SOURCES: JSON.stringify({
+          build_only: {
             url: 'https://example.com/build.md'
           }
-        ])
+        })
       }
     })
 

@@ -17,6 +17,7 @@ services:
     environment:
       SITE_URL: '${SITE_URL:-}'
       TWITTER_SITE: '${TWITTER_SITE:-}'
+      REMOTE_SOURCES: '${REMOTE_SOURCES:-}'
       REMOTE_MARKDOWN_SOURCES: '${REMOTE_MARKDOWN_SOURCES:-}'
       REMOTE_LINK_REWRITES: '${REMOTE_LINK_REWRITES:-}'
     restart: unless-stopped

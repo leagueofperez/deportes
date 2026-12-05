@@ -84,6 +84,48 @@ describe('resolveRemoteMarkdownConfig', () => {
     })
   })
 
+  it('resolves the new keyed REMOTE_SOURCES object', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_SOURCES: JSON.stringify({
+            sports: {
+              url: 'https://sports.example/content.md',
+              timeoutMs: 2500,
+              start: '# Start',
+              end: '# End'
+            }
+          })
+        }
+      })
+    ).toEqual({
+      url: 'https://sports.example/content.md',
+      timeoutMs: 2500,
+      fromMarker: '# Start',
+      toMarker: '# End'
+    })
+  })
+
+  it('prefers runtime REMOTE_SOURCES over build-time sources', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_SOURCES: JSON.stringify({
+            sports: { url: 'https://runtime.example/content.md' }
+          }),
+          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+            { source: 'sports', url: 'https://legacy.example/content.md' }
+          ])
+        },
+        buildEnv: {
+          REMOTE_SOURCES: JSON.stringify({
+            sports: { url: 'https://build.example/content.md' }
+          })
+        }
+      })
+    ).toMatchObject({ url: 'https://runtime.example/content.md' })
+  })
+
   it('uses the from and to values to select the configured section', async () => {
     const config = resolveRemoteMarkdownConfig('sports', {
       runtimeEnv: {
@@ -155,9 +197,9 @@ describe('resolveRemoteMarkdownConfig', () => {
     expect(
       resolveRemoteMarkdownConfig('sports', {
         buildEnv: {
-          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
-            { source: 'sports', url: 'https://sports.example/content.md' }
-          ])
+          REMOTE_SOURCES: JSON.stringify({
+            sports: { url: 'https://sports.example/content.md' }
+          })
         }
       })
     ).toEqual({
@@ -172,12 +214,12 @@ describe('resolveRemoteMarkdownConfig', () => {
     expect(
       resolveRemoteMarkdownConfig('sports', {
         runtimeEnv: {
-          REMOTE_MARKDOWN_SOURCES: ''
+          REMOTE_SOURCES: ''
         },
         buildEnv: {
-          REMOTE_MARKDOWN_SOURCES: JSON.stringify([
-            { source: 'sports', url: 'https://sports.example/content.md' }
-          ])
+          REMOTE_SOURCES: JSON.stringify({
+            sports: { url: 'https://sports.example/content.md' }
+          })
         }
       })
     ).toEqual({
@@ -214,6 +256,37 @@ describe('resolveRemoteMarkdownConfig', () => {
         }
       })
     ).toThrow('Duplicate source in REMOTE_MARKDOWN_SOURCES: SPORTS')
+  })
+
+  it('rejects malformed keyed source values and duplicate case-insensitive keys', () => {
+    expect(() =>
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: { REMOTE_SOURCES: '{"sports":{"start":"# Start"}}' }
+      })
+    ).toThrow('Invalid REMOTE_SOURCES entry for source "sports"')
+
+    expect(() =>
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_SOURCES: JSON.stringify({
+            sports: { url: 'https://one.example/content.md' },
+            SPORTS: { url: 'https://two.example/content.md' }
+          })
+        }
+      })
+    ).toThrow('Duplicate source in REMOTE_SOURCES: SPORTS')
+  })
+
+  it('requires REMOTE_SOURCES to use the keyed object schema', () => {
+    expect(() =>
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_SOURCES: JSON.stringify([
+            { source: 'sports', url: 'https://sports.example/content.md' }
+          ])
+        }
+      })
+    ).toThrow('REMOTE_SOURCES must be a JSON object.')
   })
 })
 
