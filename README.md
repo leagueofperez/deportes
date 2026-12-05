@@ -83,7 +83,7 @@ server.
 
 Connect this repository to Netlify and deploy from the repository root. The included `netlify.toml` selects the Netlify SSR build (`npm run build:netlify`) and publishes `dist/`; the Astro Netlify adapter packages the server-rendered route as a Netlify Function.
 
-Set `SITE_URL` to the public site origin, and optionally set `TWITTER_SITE` to the site's `@handle`; also set the remote Markdown variables in Netlify's site settings, making them available to Functions. Runtime values take precedence; build-time values are used as a fallback. Netlify applies environment changes to functions on the next deploy. Keep the Markdown URL server-side and trusted.
+Set `SITE_URL` to the public site origin, optionally set `TWITTER_SITE` to the site's `@handle`, and configure `REMOTE_SOURCES` and optional `REMOTE_LINK_REWRITES` in Netlify's site settings with Functions access. Runtime values take precedence; build-time values are used as a fallback. Netlify applies environment changes to functions on the next deploy. Keep source URLs server-side and trusted.
 
 The Netlify build uses `astro.config.netlify.mjs`. `.nvmrc` selects Node.js 22.23.4, as required by Astro 7. The default `npm run build` and `npm run start` continue to use the Node standalone adapter.
 
@@ -95,7 +95,7 @@ Configure `SITE_URL`, `REMOTE_SOURCES`, and any optional `REMOTE_LINK_REWRITES`,
 
 ## Deploy to Render
 
-Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_SOURCES` and optional `REMOTE_LINK_REWRITES` JSON values in Render. The optional timeout defaults to `8000` ms and the in-process Markdown cache TTL defaults to `60000` ms.
+Create a Render Blueprint from this repository. `render.yaml` configures a native Node web service using `npm ci && npm run build` and `npm run start`; it does not require Docker. The Blueprint sets `HOST=0.0.0.0` so Render's port scan can reach the Astro Node server; Render supplies `PORT`. Provide the prompted `REMOTE_SOURCES` and optional `REMOTE_LINK_REWRITES` JSON values in Render. Each source's optional `timeoutMs` defaults to `8000` ms, and the in-process Markdown cache TTL defaults to `60000` ms.
 
 Set the prompted `SITE_URL` to the public origin after creating the Render service. The Blueprint uses Render's Free plan. Free web services spin down after 15 minutes without inbound traffic and can take about a minute to start again. They have an ephemeral filesystem, may restart at any time, and are limited to one instance without persistent disks. Each workspace receives 750 free instance hours per calendar month; free services are suspended if those hours run out. Outbound bandwidth and build pipeline usage also count against workspace monthly allowances. Render recommends Free instances for hobby projects and previews, not production. See [Render's Free instance limits](https://render.com/docs/free#free-web-services) for current details.
 
@@ -174,14 +174,10 @@ Source identifiers must start with a letter and contain only letters, numbers,
 or underscores. The component reads this configuration on the server; it does
 not accept a URL prop or serialize source URLs into the HTML.
 
-Without a `source` prop, the existing `REMOTE_MARKDOWN_URL` and related
-variables remain in use. A named source with no URL configured shows the
-existing not-configured message instead of falling back to the legacy source.
-For Docker Compose, put the JSON value in `.env`; `compose.yaml` passes it to
-the server container. For hosted deployments, configure `REMOTE_SOURCES` in
-the service's server-side environment settings. Existing deployments may
-continue using the legacy `REMOTE_MARKDOWN_SOURCES` array during migration;
-`REMOTE_SOURCES` takes precedence when both variables are set at runtime.
+A named source with no URL configured shows the existing not-configured
+message. For Docker Compose, put the JSON value in `.env`; `compose.yaml`
+passes it to the server container. For hosted deployments, configure
+`REMOTE_SOURCES` in the service's server-side environment settings.
 
 `REMOTE_LINK_REWRITES` is an optional JSON array of `{ "text", "url", "path" }`
 objects. A remote link is rewritten to the site path only when its visible text
@@ -193,12 +189,10 @@ REMOTE_LINK_REWRITES='[{"text":"VPN","url":"https://example.com/vpn","path":"/vp
 
 ## Security notes
 
-`REMOTE_MARKDOWN_URL` and URLs in `REMOTE_SOURCES` or the legacy
-`REMOTE_MARKDOWN_SOURCES` are server-side configuration. Do not let visitors
-supply them directly; doing so could
-introduce server-side request forgery (SSRF). Prefer trusted, fixed content
-hosts. If a source is private, add authentication to the fetch request using
-server-side environment variables.
+URLs in `REMOTE_SOURCES` are server-side configuration. Do not let visitors
+supply them directly; doing so could introduce server-side request forgery
+(SSRF). Prefer trusted, fixed content hosts. If a source is private, add
+authentication to the fetch request using server-side environment variables.
 
 ## Versions
 
@@ -209,23 +203,22 @@ These are the current stable versions used when this project bundle was prepared
 
 ## Render only a Markdown section
 
-Set optional `REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` values to exact
-Markdown lines. The match ignores leading/trailing whitespace and is
+Set optional `start` and `end` fields in a `REMOTE_SOURCES` entry to select
+exact Markdown lines. The match ignores leading/trailing whitespace and is
 case-sensitive. The start marker line is included; the end marker line is
 excluded.
 
 For example, to render from `# Start` up to (but not including) `### step`:
 
 ```env
-REMOTE_MARKDOWN_FROM="# Start"
-REMOTE_MARKDOWN_TO="### step"
+REMOTE_SOURCES='{"sports":{"url":"https://sports.example/content.md","start":"# Start","end":"### step"}}'
 ```
 
-Quote marker values beginning with `#` in `.env` files; in Netlify's environment settings, enter the value without quotes.
+Quote `REMOTE_SOURCES` as shown when setting marker values beginning with `#`
+in `.env` files.
 
-You can set only `REMOTE_MARKDOWN_FROM` to render from that marker to the end,
-or only `REMOTE_MARKDOWN_TO` to render from the beginning up to (but not
-including) that marker.
+You can set only `start` to render from that marker to the end, or only `end`
+to render from the beginning up to (but not including) that marker.
 If a configured marker is not found, the page shows the existing content error
 rather than silently rendering the wrong section.
 

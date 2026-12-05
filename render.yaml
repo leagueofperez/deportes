@@ -12,11 +12,7 @@ services:
         sync: false
       - key: REMOTE_SOURCES
         sync: false
-      - key: REMOTE_MARKDOWN_SOURCES
-        sync: false
       - key: REMOTE_LINK_REWRITES
         sync: false
-      - key: REMOTE_MARKDOWN_TIMEOUT_MS
-        value: '8000'
       - key: REMOTE_MARKDOWN_CACHE_TTL_MS
         value: '60000'
