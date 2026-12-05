@@ -12,6 +12,7 @@ const createResponse = (
   headers: {
     get: (name) => headers[name.toLowerCase()] ?? null
   },
+  arrayBuffer: async () => new TextEncoder().encode(body).buffer,
   text: async () => body
 })
 
@@ -108,5 +109,22 @@ describe('loadPageContent', () => {
     expect(content.error).toBe('')
     expect(Astro.response.status).toBe(200)
     expect(Astro.response.headers.get('Cache-Control')).toBeNull()
+  })
+
+  it('passes REMOTE_MARKDOWN_CACHE_TTL_MS to the cache layer', async () => {
+    // With TTL=0 the cache expires immediately, forcing a fetch on every call.
+    vi.stubEnv('REMOTE_MARKDOWN_CACHE_TTL_MS', '0')
+
+    const fetchImpl = vi.fn(async () =>
+      createResponse('# Lists\n\nitem\n\n# Tables\n\nafter')
+    )
+    vi.stubGlobal('fetch', fetchImpl)
+
+    const Astro = createAstro()
+    await loadPageContent('sports_center', Astro)
+    await loadPageContent('sports_center', createAstro())
+
+    // With TTL=0 each call must fetch again.
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 })

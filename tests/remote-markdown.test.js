@@ -22,6 +22,7 @@ const createResponse = (
   headers: {
     get: (name) => headers[name.toLowerCase()] ?? null
   },
+  arrayBuffer: async () => new TextEncoder().encode(body).buffer,
   text: async () => body
 })
 
@@ -315,6 +316,53 @@ describe('fetchMarkdown', () => {
     await vi.advanceTimersByTimeAsync(25)
     await expectation
   })
+
+  it('aborts body reads that exceed the timeout', async () => {
+    vi.useFakeTimers()
+
+    const fetchImpl = vi.fn(async (_url, { signal }) => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      // arrayBuffer stalls until the signal fires
+      arrayBuffer: () =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            reject(new Error('Aborted during body read'))
+          })
+        })
+    }))
+
+    const request = fetchMarkdown('https://example.com/slow-body.md', {
+      timeoutMs: 25,
+      fetchImpl
+    })
+    const expectation = expect(request).rejects.toThrow(
+      'Aborted during body read'
+    )
+
+    await vi.advanceTimersByTimeAsync(25)
+    await expectation
+  })
+
+  it('rejects oversized bodies even when Content-Length is absent', async () => {
+    const bigBody = new ArrayBuffer(MAX_MARKDOWN_BYTES + 1)
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      arrayBuffer: async () => bigBody
+    }))
+
+    await expect(
+      fetchMarkdown('https://example.com/huge.md', {
+        fetchImpl,
+        maxBytes: MAX_MARKDOWN_BYTES
+      })
+    ).rejects.toThrow(
+      `Markdown source exceeds the maximum allowed size of ${MAX_MARKDOWN_BYTES} bytes.`
+    )
+  })
 })
 
 describe('loadRemoteMarkdown', () => {
@@ -449,5 +497,28 @@ describe('loadRemoteMarkdown', () => {
     expect(top.html).toContain('>A</')
     expect(center.html).toContain('>B</')
     expect(bottom.html).toContain('>C</')
+  })
+
+  it('retries the fetch after a previous request failed', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(createResponse('# Hello'))
+
+    const logger = createLogger()
+    const opts = {
+      url: 'https://example.com/content.md',
+      fetchImpl,
+      logger
+    }
+
+    // First call: fetch fails → returns unavailable error.
+    const first = await loadRemoteMarkdown(opts)
+    expect(first).toEqual({ html: '', error: ERROR_MESSAGES.unavailable })
+
+    // Second call: should retry (not return the cached rejection).
+    const second = await loadRemoteMarkdown(opts)
+    expect(second.error).toBe('')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 })
