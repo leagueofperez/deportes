@@ -265,12 +265,15 @@ jobs:
           print(f"Recreated and signed {len(rewritten)} commits.")
           PY
 
-          # Push rewritten history to destination
+          # Push only branches and tags. GitHub-managed refs such as refs/pull/*
+          # are repository-specific and cannot be mirrored to another repository.
           destination_auth="$(printf 'x-access-token:%s' "$MIRROR_TOKEN" | base64 -w0)"
 
           git -C mirror.git \
             -c "http.extraheader=AUTHORIZATION: basic ${destination_auth}" \
-            push --mirror "$MIRROR_URL"
+            push --prune "$MIRROR_URL" \
+            '+refs/heads/*:refs/heads/*' \
+            '+refs/tags/*:refs/tags/*'
 
           unset destination_auth
 
