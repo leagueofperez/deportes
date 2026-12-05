@@ -57,7 +57,15 @@ const fetchWithCache = async (
   }
   cache.set(url, entry)
 
-  const raw = await request
+  let raw: string
+  try {
+    raw = await request
+  } catch (err) {
+    // Remove the failed entry so the next caller retries instead of receiving
+    // the same rejected promise for the lifetime of the process.
+    cache.delete(url)
+    throw err
+  }
 
   cache.set(url, { raw, expiresAt: now + ttlMs })
 

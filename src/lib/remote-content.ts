@@ -7,6 +7,18 @@ const SUCCESS_CACHE_CONTROL =
   'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
 const ERROR_CACHE_CONTROL = 'no-store'
 const RETRY_AFTER_SECONDS = '60'
+const DEFAULT_CACHE_TTL_MS = 60_000
+
+/**
+ * Parse REMOTE_MARKDOWN_CACHE_TTL_MS from the environment.
+ * Unlike request timeouts, 0 is a valid value here (disables caching).
+ * Falls back to DEFAULT_CACHE_TTL_MS for unset, empty, or non-numeric values.
+ */
+const parseCacheTtlMs = (raw: string | undefined): number => {
+  if (!raw) return DEFAULT_CACHE_TTL_MS
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_CACHE_TTL_MS
+}
 
 interface AstroResponseContext {
   response: {
@@ -49,7 +61,10 @@ export const loadPageContent = async (
     return { html: '', error: ERROR_MESSAGES.notConfigured }
   }
 
-  const content = await loadRemoteMarkdown(config)
+  const content = await loadRemoteMarkdown({
+    ...config,
+    cacheTtlMs: parseCacheTtlMs(process.env.REMOTE_MARKDOWN_CACHE_TTL_MS)
+  })
 
   if (!updateResponse) return content
 
