@@ -86,7 +86,7 @@ const fetchWithCache = async (
     // keep hit.raw (the last known-good content) so stale content can be
     // served while the upstream is unavailable.
     const stale = cache.get(url)
-    if (stale) {
+    if (stale?.raw) {
       cache.set(url, {
         raw: stale.raw,
         expiresAt: Date.now() + RETRY_BACKOFF_MS
