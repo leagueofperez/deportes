@@ -1,4 +1,4 @@
-FROM node:22.23.4-slim AS build
+FROM node:lts-alpine AS build
 
 WORKDIR /app
 
