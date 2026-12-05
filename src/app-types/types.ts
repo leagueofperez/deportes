@@ -20,13 +20,3 @@ export interface RemoteMarkdownConfig {
   fromMarker: string | undefined
   toMarker: string | undefined
 }
-
-export interface RemoteMarkdownSourceEntry {
-  source: string
-  url: string
-  timeoutMs?: number | string
-  from?: string
-  to?: string
-  fromMarker?: string
-  toMarker?: string
-}

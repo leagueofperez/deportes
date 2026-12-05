@@ -31,25 +31,20 @@ Use `npm run lint`, `npm test`, and `npm run build` for validation. Test files l
 
 ## Runtime configuration
 
-Environment values are read from `process.env` at request time in `src/pages/index.astro`, with `import.meta.env` as a build-time fallback, then passed to `loadRemoteMarkdown()`:
+Environment values are read from `process.env` at request time, with `import.meta.env` as a build-time fallback:
 
-- `REMOTE_MARKDOWN_URL`: required trusted HTTP(S) URL for the Markdown source.
-- `REMOTE_MARKDOWN_TIMEOUT_MS`: fetch timeout in milliseconds; defaults to `8000`.
-- `REMOTE_MARKDOWN_FROM`: optional exact Markdown line where rendering starts (included).
-- `REMOTE_MARKDOWN_TO`: optional exact Markdown line where rendering ends (excluded).
+- `REMOTE_SOURCES`: required JSON object mapping source identifiers to `{ url, timeoutMs?, start?, end? }`.
 - `REMOTE_LINK_REWRITES`: optional JSON array of `{ text, url, path }` rules. A remote Markdown link is rewritten to `path` only when its text and URL both match exactly.
 
-Keep `REMOTE_MARKDOWN_URL` under server-side control. Do not accept it from visitors or request parameters because that creates an SSRF risk. Set production values before starting the server.
+Keep `REMOTE_SOURCES` under server-side control. Do not accept source URLs from visitors or request parameters because that creates an SSRF risk. Set production values before starting the server. `timeoutMs` defaults to `8000` for each source.
 
-For Netlify, configure these variables in the site's environment settings with Functions access. Runtime values override any build-time values; deploy again after changing Netlify environment settings. The Netlify deployment uses the Netlify adapter config; the default build remains on the Node adapter.
+For Netlify, configure these variables in the site's environment settings with Functions access. Runtime values override build-time values; deploy again after changing Netlify environment settings. The Netlify deployment uses the Netlify adapter config; the default build remains on the Node adapter.
 
-For Vercel and Render, configure these variables in the project's runtime environment settings. The `render.yaml` Blueprint marks the Markdown URL and section markers for manual configuration. Docker deployments should pass configuration at container runtime. `compose.yaml` reads `.env` for interpolation and passes the `REMOTE_MARKDOWN_*` values into the container; shell environment values take precedence over `.env`.
+For Vercel and Render, configure these variables in the project's runtime environment settings. The `render.yaml` Blueprint marks `REMOTE_SOURCES` for manual configuration. Docker deployments should pass configuration at container runtime. `compose.yaml` reads `.env` for interpolation and passes `REMOTE_SOURCES` into the container; shell environment values take precedence over `.env`.
 
 The Astro Node standalone server binds to `localhost` by default. `render.yaml` sets `HOST=0.0.0.0` so Render can detect the port, and `Dockerfile` sets the same value for containers. Keep that binding for any native Node deployment that scans for open ports.
 
-Quote marker values beginning with `#` in `.env` files (for example, `REMOTE_MARKDOWN_FROM="# Start"`). In Netlify settings, enter marker values without surrounding quotes.
-
-`REMOTE_MARKDOWN_FROM` and `REMOTE_MARKDOWN_TO` are exact, trimmed, case-sensitive line matches. The start marker line is included, and the end marker line is excluded. One boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
+`start` and `end` are exact, trimmed, case-sensitive line matches. The start marker line is included, and the end marker line is excluded. Either boundary may be omitted to select through the end or from the beginning. Marker selection happens after the complete remote document is downloaded; it is not an HTTP range request.
 
 ## Request-time data flow
 
