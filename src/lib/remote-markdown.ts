@@ -33,6 +33,9 @@ interface RenderedEntry {
 
 const renderedCache = new Map<string, RenderedEntry>()
 
+// Avoid retrying a failed upstream refresh on every visitor request.
+const RETRY_BACKOFF_MS = 5_000
+
 const renderedKey = (
   url: string,
   fromMarker: string | undefined,
@@ -84,14 +87,17 @@ const fetchWithCache = async (
     // served while the upstream is unavailable.
     const stale = cache.get(url)
     if (stale) {
-      cache.set(url, { raw: stale.raw, expiresAt: stale.expiresAt })
+      cache.set(url, {
+        raw: stale.raw,
+        expiresAt: Date.now() + RETRY_BACKOFF_MS
+      })
     } else {
       cache.delete(url)
     }
     throw err
   }
 
-  cache.set(url, { raw, expiresAt: now + ttlMs })
+  cache.set(url, { raw, expiresAt: Date.now() + ttlMs })
 
   return raw
 }
