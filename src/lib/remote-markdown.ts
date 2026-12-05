@@ -22,9 +22,27 @@ interface CacheEntry {
 
 const cache = new Map<string, CacheEntry>()
 
-/** Clear the cache (used in tests). */
+// ---------------------------------------------------------------------------
+// Rendered-HTML cache (keyed by URL + section markers, invalidated by TTL)
+// ---------------------------------------------------------------------------
+
+interface RenderedEntry {
+  html: string
+  expiresAt: number
+}
+
+const renderedCache = new Map<string, RenderedEntry>()
+
+const renderedKey = (
+  url: string,
+  fromMarker: string | undefined,
+  toMarker: string | undefined
+): string => `${url}\0${fromMarker ?? ''}\0${toMarker ?? ''}`
+
+/** Clear both caches (used in tests). */
 export const clearRemoteMarkdownCache = (): void => {
   cache.clear()
+  renderedCache.clear()
 }
 
 // ---------------------------------------------------------------------------
@@ -61,9 +79,15 @@ const fetchWithCache = async (
   try {
     raw = await request
   } catch (err) {
-    // Remove the failed entry so the next caller retries instead of receiving
-    // the same rejected promise for the lifetime of the process.
-    cache.delete(url)
+    // On failure: clear the inflight field so the next caller retries, but
+    // keep hit.raw (the last known-good content) so stale content can be
+    // served while the upstream is unavailable.
+    const stale = cache.get(url)
+    if (stale) {
+      cache.set(url, { raw: stale.raw, expiresAt: stale.expiresAt })
+    } else {
+      cache.delete(url)
+    }
     throw err
   }
 
@@ -91,6 +115,13 @@ interface LoadRemoteMarkdownOptions {
  *
  * Returns `{ html, error }`. On success `error` is an empty string; on
  * failure `html` is empty and `error` carries the user-facing message.
+ *
+ * Both raw Markdown (keyed by URL) and rendered HTML (keyed by URL + section
+ * markers) are cached for the configured TTL, so repeated SSR requests avoid
+ * redundant parsing and sanitisation work.
+ *
+ * On a failed refresh, the last known-good raw content is preserved so that
+ * stale content can be served while the upstream is temporarily unavailable.
  */
 export const loadRemoteMarkdown = async ({
   url,
@@ -105,13 +136,35 @@ export const loadRemoteMarkdown = async ({
     return { html: '', error: ERROR_MESSAGES.notConfigured }
   }
 
+  // Check the rendered-HTML cache first to skip parsing and sanitisation.
+  const rKey = renderedKey(url, fromMarker, toMarker)
+  const rHit = renderedCache.get(rKey)
+  if (rHit && Date.now() < rHit.expiresAt) {
+    return { html: rHit.html, error: '' }
+  }
+
   try {
-    const raw = await fetchWithCache(url, cacheTtlMs, {
-      timeoutMs: parseTimeoutMs(timeoutMs),
-      fetchImpl
-    })
+    let raw: string
+    try {
+      raw = await fetchWithCache(url, cacheTtlMs, {
+        timeoutMs: parseTimeoutMs(timeoutMs),
+        fetchImpl
+      })
+    } catch (err) {
+      const staleRendered = renderedCache.get(rKey)
+      if (staleRendered?.html) {
+        logger.error('Serving stale content after refresh failure:', err)
+        return { html: staleRendered.html, error: '' }
+      }
+      throw err
+    }
+
     const section = extractMarkdownSection(raw, { fromMarker, toMarker })
     const html = await renderMarkdown(section)
+
+    // Cache the rendered result for the same TTL as the raw content.
+    renderedCache.set(rKey, { html, expiresAt: Date.now() + cacheTtlMs })
+
     return { html, error: '' }
   } catch (err) {
     logger.error('Unable to load remote Markdown:', err)

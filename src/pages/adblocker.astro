@@ -6,7 +6,7 @@ import { loadPageContent } from '@lib/remote-content.js'
 export const prerender = false
 
 const adblocker = await loadPageContent('adblocker', Astro)
-const beginners = await loadPageContent('beginners', Astro)
+const beginners = await loadPageContent('beginners', Astro, { updateResponse: false })
 const title = 'Bloqueador de anuncios | Deportes en casa'
 const description =
   'Notas sobre bloqueadores de anuncios al ver retransmisiones deportivas en plataformas oficiales.'

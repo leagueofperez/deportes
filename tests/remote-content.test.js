@@ -127,4 +127,30 @@ describe('loadPageContent', () => {
     // With TTL=0 each call must fetch again.
     expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
+
+  it('uses the build-time source configuration when runtime is unset', async () => {
+    vi.stubEnv('REMOTE_MARKDOWN_SOURCES', '')
+    const fetchImpl = vi.fn(async () =>
+      createResponse('# Build source\n\nAvailable')
+    )
+    vi.stubGlobal('fetch', fetchImpl)
+
+    const content = await loadPageContent('build_only', createAstro(), {
+      buildEnv: {
+        REMOTE_MARKDOWN_SOURCES: JSON.stringify([
+          {
+            source: 'build_only',
+            url: 'https://example.com/build.md'
+          }
+        ])
+      }
+    })
+
+    expect(content.error).toBe('')
+    expect(content.html).toContain('Available')
+    expect(fetchImpl).toHaveBeenCalledWith(
+      new URL('https://example.com/build.md'),
+      expect.any(Object)
+    )
+  })
 })
