@@ -10,5 +10,6 @@ export const aliases = {
   '@lib': fromRoot('./src/lib'),
   '@pages': fromRoot('./src/pages'),
   '@styles': fromRoot('./src/styles'),
+  '@app-types': fromRoot('./src/app-types'),
   '@': fromRoot('./src')
 }

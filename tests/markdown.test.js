@@ -133,7 +133,7 @@ describe('renderMarkdown', () => {
 
     expect(html).toContain('<h2 id="remote-heading">')
     expect(html).toContain(
-      '<a class="heading-anchor" href="#remote-heading" aria-label="Enlace a esta sección">#</a>Remote heading'
+      '<a href="#remote-heading" class="heading-anchor" aria-label="Enlace a esta sección">#</a>Remote heading'
     )
     expect(html).not.toContain('<h1')
   })
@@ -166,7 +166,7 @@ describe('renderMarkdown', () => {
       '- [x] shipped\n\n| Name | Value |\n| --- | --- |\n| one | two |'
     )
 
-    expect(html).toContain('<input checked="" disabled="" type="checkbox">')
+    expect(html).toContain('<input type="checkbox" checked="" disabled="">')
     expect(html).toContain('<table>')
     expect(html).toContain('<td>one</td>')
   })

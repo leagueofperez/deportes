@@ -1,11 +1,19 @@
 import js from '@eslint/js'
+import tsParser from '@typescript-eslint/parser'
 import prettier from 'eslint-plugin-prettier'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import globals from 'globals'
 
 const allJsFiles = ['**/*.js', '**/*.mjs', '**/*.cjs']
+const allTsFiles = ['**/*.ts', '**/*.mts', '**/*.cts']
+const allScriptFiles = [...allJsFiles, ...allTsFiles]
 const browserJsFiles = ['public/**/*.js', 'public/**/*.mjs', 'public/**/*.cjs']
-const testJsFiles = ['**/*.test.js', '**/tests/**/*.js']
+const testFiles = [
+  '**/*.test.js',
+  '**/*.test.ts',
+  '**/tests/**/*.js',
+  '**/tests/**/*.ts'
+]
 
 export default [
   {
@@ -27,7 +35,15 @@ export default [
     }
   },
   {
-    files: allJsFiles,
+    files: allTsFiles,
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      parser: tsParser
+    }
+  },
+  {
+    files: allScriptFiles,
     plugins: {
       prettier,
       'simple-import-sort': simpleImportSort
@@ -49,14 +65,14 @@ export default [
     }
   },
   {
-    files: allJsFiles,
+    files: allScriptFiles,
     ignores: ['public/**'],
     languageOptions: {
       globals: globals.node
     }
   },
   {
-    files: testJsFiles,
+    files: testFiles,
     languageOptions: {
       globals: {
         ...globals.node,
