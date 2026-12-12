@@ -47,6 +47,9 @@ export const buildRobotsTxt = (siteUrl) => {
 /** Public HTML routes included in the generated sitemap. */
 export const SITEMAP_PATHS = Object.freeze([
   '/',
+  '/guia',
+  '/plataformas',
+  '/errores',
   '/vpn',
   '/tempmail',
   '/emailaliasing',

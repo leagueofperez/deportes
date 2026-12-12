@@ -1,0 +1,30 @@
+---
+interface Props {
+  title: string
+  paragraph: string
+  link: { href: string; label: string }
+  id?: string
+}
+
+const { title, paragraph, link, id } = Astro.props
+---
+
+<section class="p-5 sm:p-8 lg:p-10">
+
+  <h2 id={id} class="group flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-slate-100">
+    {id && (
+      <a href={`#${id}`} aria-label="Enlace a esta sección" class="opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="fill-current">
+          <path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z" />
+        </svg>
+      </a>
+    )}
+    {title}
+  </h2>
+  <p class="mt-3 text-slate-600 dark:text-slate-400">{paragraph}</p>
+  <div class="mt-4 flex justify-center">
+    <a href={link.href} class="rounded-lg bg-blue-600 px-6 py-2.5 font-semibold text-white shadow-sm transition hover:bg-blue-700 active:bg-blue-800">
+      {link.label}
+    </a>
+  </div>
+</section>

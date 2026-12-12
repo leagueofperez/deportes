@@ -63,6 +63,44 @@ describe('resolveRemoteMarkdownConfig', () => {
     })
   })
 
+  it('resolves after and matchMode options for a named source', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_SOURCES: JSON.stringify({
+            sports: {
+              url: 'https://sports.example/content.md',
+              start: '## 1.',
+              end: '## 2.',
+              after: '###',
+              matchMode: 'contains'
+            }
+          })
+        }
+      })
+    ).toEqual({
+      url: 'https://sports.example/content.md',
+      timeoutMs: undefined,
+      fromMarker: '## 1.',
+      toMarker: '## 2.',
+      afterMarker: '###',
+      matchMode: 'contains'
+    })
+  })
+
+  it('returns an empty configuration when REMOTE_SOURCES is unset', () => {
+    expect(
+      resolveRemoteMarkdownConfig('sports', { runtimeEnv: {} })
+    ).toStrictEqual({
+      url: undefined,
+      timeoutMs: undefined,
+      fromMarker: undefined,
+      toMarker: undefined,
+      afterMarker: undefined,
+      matchMode: undefined
+    })
+  })
+
   it('prefers runtime REMOTE_SOURCES over build-time sources', () => {
     expect(
       resolveRemoteMarkdownConfig('sports', {
@@ -209,6 +247,34 @@ describe('resolveRemoteMarkdownConfig', () => {
         }
       })
     ).toThrow('Duplicate source in REMOTE_SOURCES: SPORTS')
+  })
+
+  it('rejects invalid after and matchMode values', () => {
+    expect(() =>
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_SOURCES: JSON.stringify({
+            sports: {
+              url: 'https://example.com/content.md',
+              after: 42
+            }
+          })
+        }
+      })
+    ).toThrow('Invalid REMOTE_SOURCES entry for source "sports"')
+
+    expect(() =>
+      resolveRemoteMarkdownConfig('sports', {
+        runtimeEnv: {
+          REMOTE_SOURCES: JSON.stringify({
+            sports: {
+              url: 'https://example.com/content.md',
+              matchMode: 'substring'
+            }
+          })
+        }
+      })
+    ).toThrow('Invalid REMOTE_SOURCES entry for source "sports"')
   })
 
   it('requires REMOTE_SOURCES to use the keyed object schema', () => {
@@ -555,6 +621,59 @@ describe('loadRemoteMarkdown', () => {
     expect(top.html).toContain('>A</')
     expect(center.html).toContain('>B</')
     expect(bottom.html).toContain('>C</')
+  })
+
+  it('separates rendered cache entries by after marker', async () => {
+    const fetchImpl = vi.fn(async () =>
+      createResponse('# Start\n\nIntro\n\n***\n\nTop\n\n# End\n\nIgnored')
+    )
+    const logger = createLogger()
+    const opts = {
+      url: 'https://example.com/shared.md',
+      fromMarker: '# Start',
+      toMarker: '# End',
+      cacheTtlMs: 60_000,
+      fetchImpl,
+      logger
+    }
+
+    const full = await loadRemoteMarkdown(opts)
+    const after = await loadRemoteMarkdown({ ...opts, afterMarker: '***' })
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(full.html).toContain('Intro')
+    expect(full.html).toContain('Top')
+    expect(after.html).not.toContain('Intro')
+    expect(after.html).toContain('Top')
+  })
+
+  it('separates rendered cache entries by matchMode', async () => {
+    const fetchImpl = vi.fn(async () =>
+      createResponse(
+        '# Start extra\n\nIntro\n\n# Start\n\nBody\n\n# End\n\nIgnored'
+      )
+    )
+    const logger = createLogger()
+    const opts = {
+      url: 'https://example.com/shared.md',
+      fromMarker: '# Start',
+      toMarker: '# End',
+      cacheTtlMs: 60_000,
+      fetchImpl,
+      logger
+    }
+
+    const line = await loadRemoteMarkdown(opts)
+    const contains = await loadRemoteMarkdown({
+      ...opts,
+      matchMode: 'contains'
+    })
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(line.html).toContain('Body')
+    expect(line.html).not.toContain('Intro')
+    expect(contains.html).toContain('Intro')
+    expect(contains.html).toContain('Body')
   })
 
   it('retries the fetch after a previous request failed', async () => {

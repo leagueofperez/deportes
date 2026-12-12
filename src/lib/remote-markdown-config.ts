@@ -36,6 +36,10 @@ const parseSourcesJson = (raw: string): Map<string, RemoteSourceConfig> => {
       config.url.trim() === '' ||
       (config.start !== undefined && typeof config.start !== 'string') ||
       (config.end !== undefined && typeof config.end !== 'string') ||
+      (config.after !== undefined && typeof config.after !== 'string') ||
+      (config.matchMode !== undefined &&
+        config.matchMode !== 'line' &&
+        config.matchMode !== 'contains') ||
       (config.timeoutMs !== undefined &&
         typeof config.timeoutMs !== 'string' &&
         typeof config.timeoutMs !== 'number')
@@ -49,7 +53,9 @@ const parseSourcesJson = (raw: string): Map<string, RemoteSourceConfig> => {
       url: config.url,
       timeoutMs: config.timeoutMs,
       start: config.start,
-      end: config.end
+      end: config.end,
+      after: config.after,
+      matchMode: config.matchMode as 'line' | 'contains' | undefined
     })
   }
 
@@ -83,7 +89,9 @@ export const resolveRemoteMarkdownConfig = (
       url: undefined,
       timeoutMs: undefined,
       fromMarker: undefined,
-      toMarker: undefined
+      toMarker: undefined,
+      afterMarker: undefined,
+      matchMode: undefined
     }
   }
 
@@ -92,6 +100,8 @@ export const resolveRemoteMarkdownConfig = (
     url: entry?.url,
     timeoutMs: entry?.timeoutMs,
     fromMarker: entry?.start,
-    toMarker: entry?.end
+    toMarker: entry?.end,
+    afterMarker: entry?.after,
+    matchMode: entry?.matchMode
   }
 }

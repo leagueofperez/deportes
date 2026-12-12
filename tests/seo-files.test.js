@@ -39,6 +39,21 @@ describe('seo files', () => {
     }
   })
 
+  it('includes every public page in the default sitemap', () => {
+    expect(SITEMAP_PATHS).toEqual(
+      expect.arrayContaining([
+        '/',
+        '/guia',
+        '/plataformas',
+        '/errores',
+        '/vpn',
+        '/tempmail',
+        '/emailaliasing',
+        '/adblocker'
+      ])
+    )
+  })
+
   it('serves robots.txt and sitemap responses', async () => {
     const robots = getRobotsTxtResponse('https://sports.example.com')
     expect(robots.status).toBe(200)

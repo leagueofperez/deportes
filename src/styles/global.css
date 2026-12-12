@@ -80,14 +80,20 @@
 }
 
 .markdown-content .heading-anchor {
+  display: inline-flex;
+  align-items: center;
   margin-inline-end: 0.35em;
 
   color: var(--markdown-heading);
-  font-weight: 400;
   text-decoration: none;
 
   opacity: 0;
   transition: opacity 120ms ease-in-out;
+}
+
+.markdown-content .heading-anchor-icon {
+  fill: currentColor;
+  vertical-align: middle;
 }
 
 .markdown-content :is(h1, h2, h3, h4, h5, h6):hover .heading-anchor,

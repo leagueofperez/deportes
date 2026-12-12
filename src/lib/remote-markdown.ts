@@ -39,8 +39,11 @@ const RETRY_BACKOFF_MS = 5_000
 const renderedKey = (
   url: string,
   fromMarker: string | undefined,
-  toMarker: string | undefined
-): string => `${url}\0${fromMarker ?? ''}\0${toMarker ?? ''}`
+  toMarker: string | undefined,
+  afterMarker: string | undefined,
+  matchMode: string | undefined
+): string =>
+  `${url}\0${fromMarker ?? ''}\0${toMarker ?? ''}\0${afterMarker ?? ''}\0${matchMode ?? ''}`
 
 /** Clear both caches (used in tests). */
 export const clearRemoteMarkdownCache = (): void => {
@@ -111,6 +114,8 @@ interface LoadRemoteMarkdownOptions {
   timeoutMs?: number | string
   fromMarker?: string
   toMarker?: string
+  afterMarker?: string
+  matchMode?: 'line' | 'contains'
   cacheTtlMs?: number
   fetchImpl?: typeof fetch
   logger?: { error: (...args: unknown[]) => void }
@@ -134,6 +139,8 @@ export const loadRemoteMarkdown = async ({
   timeoutMs,
   fromMarker,
   toMarker,
+  afterMarker,
+  matchMode,
   cacheTtlMs = 60_000,
   fetchImpl = fetch,
   logger = console
@@ -143,7 +150,7 @@ export const loadRemoteMarkdown = async ({
   }
 
   // Check the rendered-HTML cache first to skip parsing and sanitisation.
-  const rKey = renderedKey(url, fromMarker, toMarker)
+  const rKey = renderedKey(url, fromMarker, toMarker, afterMarker, matchMode)
   const rHit = renderedCache.get(rKey)
   if (rHit && Date.now() < rHit.expiresAt) {
     return { html: rHit.html, error: '' }
@@ -165,7 +172,12 @@ export const loadRemoteMarkdown = async ({
       throw err
     }
 
-    const section = extractMarkdownSection(raw, { fromMarker, toMarker })
+    const section = extractMarkdownSection(raw, {
+      fromMarker,
+      toMarker,
+      afterMarker,
+      matchMode
+    })
     const html = await renderMarkdown(section)
 
     // Cache the rendered result for the same TTL as the raw content.

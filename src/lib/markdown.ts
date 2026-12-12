@@ -10,31 +10,47 @@ import {
 export interface ExtractOptions {
   fromMarker?: string
   toMarker?: string
+  afterMarker?: string
+  matchMode?: 'line' | 'contains'
 }
 
 /**
- * Slice a Markdown string between two heading/line markers.
+ * Slice a Markdown string between two markers, with an optional inner offset.
  *
  * - Returns the full string when no markers are configured.
  * - Throws when a configured marker is not found.
  * - Throws when the end marker appears before the start marker.
+ * - Throws when afterMarker is set but not found within the extracted slice.
  * - Normalises CRLF to LF before scanning.
- * - Matches markers after trimming surrounding whitespace.
+ * - matchMode 'line' (default): the full trimmed line must equal the trimmed
+ *   marker — matches headings and other whole-line delimiters.
+ * - matchMode 'contains': the marker is treated as a plain substring; the
+ *   first line that contains it (after trimming both sides) is used — matches
+ *   arbitrary strings that may appear inside a line.
+ * - afterMarker: once the from/to slice is resolved, discards everything up to
+ *   and including the first line that matches it. Use this to skip a known
+ *   sub-section or divider (e.g. '***') inside a section whose boundaries are
+ *   already fixed by fromMarker/toMarker.
  * - When only toMarker is set, index 0 is a valid end boundary.
  */
 export const extractMarkdownSection = (
   md: string,
-  { fromMarker, toMarker }: ExtractOptions = {}
+  { fromMarker, toMarker, afterMarker, matchMode = 'line' }: ExtractOptions = {}
 ): string => {
   const normalised = md.replace(/\r\n/g, '\n')
 
-  if (!fromMarker && !toMarker) return normalised
+  if (!fromMarker && !toMarker && !afterMarker) return normalised
 
   const lines = normalised.split('\n')
 
+  const matches = (line: string, marker: string): boolean =>
+    matchMode === 'contains'
+      ? line.trim().includes(marker.trim())
+      : line.trim() === marker.trim()
+
   let startIndex = 0
   if (fromMarker) {
-    const idx = lines.findIndex((line) => line.trim() === fromMarker.trim())
+    const idx = lines.findIndex((line) => matches(line, fromMarker))
     if (idx === -1) throw new Error(`Start marker not found: ${fromMarker}`)
     startIndex = idx
   }
@@ -43,17 +59,15 @@ export const extractMarkdownSection = (
   if (toMarker) {
     // Confirm the marker exists anywhere first to distinguish "not found" from
     // "found but before the start marker".
-    const anyIdx = lines.findIndex((line) => line.trim() === toMarker.trim())
+    const anyIdx = lines.findIndex((line) => matches(line, toMarker))
     if (anyIdx === -1) throw new Error(`End marker not found: ${toMarker}`)
 
     // When fromMarker is set, the end must come after the start.
     // When only toMarker is set, index 0 is a valid end boundary (startIndex is 0
     // and we must use >= rather than > to allow the first line as a boundary).
     const searchPredicate = fromMarker
-      ? (line: string, i: number) =>
-          i > startIndex && line.trim() === toMarker.trim()
-      : (line: string, i: number) =>
-          i >= startIndex && line.trim() === toMarker.trim()
+      ? (line: string, i: number) => i > startIndex && matches(line, toMarker)
+      : (line: string, i: number) => i >= startIndex && matches(line, toMarker)
 
     const afterStart = lines.findIndex(searchPredicate)
     if (afterStart === -1)
@@ -61,7 +75,16 @@ export const extractMarkdownSection = (
     endIndex = afterStart
   }
 
-  return lines.slice(startIndex, endIndex).join('\n')
+  const slice = lines.slice(startIndex, endIndex)
+
+  if (afterMarker) {
+    const idx = slice.findIndex((line) => matches(line, afterMarker))
+    if (idx === -1)
+      throw new Error(`After marker not found within section: ${afterMarker}`)
+    return slice.slice(idx + 1).join('\n')
+  }
+
+  return slice.join('\n')
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +118,30 @@ const makeHeadingPlugin = (
             className: ['heading-anchor'],
             ariaLabel: 'Enlace a esta sección'
           },
-          children: [{ type: 'text', value: '#' }]
+          children: [
+            {
+              type: 'element',
+              tagName: 'svg',
+              properties: {
+                xmlns: 'http://www.w3.org/2000/svg',
+                width: '16',
+                height: '16',
+                viewBox: '0 0 16 16',
+                className: ['heading-anchor-icon'],
+                ariaHidden: 'true'
+              },
+              children: [
+                {
+                  type: 'element',
+                  tagName: 'path',
+                  properties: {
+                    d: 'm7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z'
+                  },
+                  children: []
+                }
+              ]
+            }
+          ]
         })
       }
     }
@@ -188,7 +234,9 @@ const ALLOWED_TAGS = [
   'br',
   'details',
   'summary',
-  'input' // task-list checkboxes (type=checkbox, disabled)
+  'input', // task-list checkboxes (type=checkbox, disabled)
+  'svg',
+  'path'
 ]
 
 const ALLOWED_ATTR = [
@@ -198,6 +246,7 @@ const ALLOWED_ATTR = [
   'id',
   'class',
   'aria-label',
+  'aria-hidden',
   'name',
   'title',
   'width',
@@ -209,7 +258,10 @@ const ALLOWED_ATTR = [
   'open',
   'type',
   'checked',
-  'disabled' // task-list checkboxes
+  'disabled', // task-list checkboxes
+  'xmlns',
+  'viewBox',
+  'd'
 ]
 
 /**

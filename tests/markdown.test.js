@@ -131,6 +131,129 @@ describe('extractMarkdownSection', () => {
       extractMarkdownSection('# End\nbody\nmore', { toMarker: '# End' })
     ).toBe('')
   })
+
+  describe('afterMarker', () => {
+    const doc = [
+      '# hello',
+      'intro text',
+      '***',
+      'content after divider',
+      'more content',
+      '## bye'
+    ].join('\n')
+
+    it('returns content after the marker within the extracted section', () => {
+      expect(
+        extractMarkdownSection(doc, {
+          fromMarker: '# hello',
+          toMarker: '## bye',
+          afterMarker: '***'
+        })
+      ).toBe('content after divider\nmore content')
+    })
+
+    it('works with afterMarker alone and no from/to markers', () => {
+      const simple = 'preamble\n***\nthe content'
+
+      expect(extractMarkdownSection(simple, { afterMarker: '***' })).toBe(
+        'the content'
+      )
+    })
+
+    it('works with afterMarker and only fromMarker', () => {
+      expect(
+        extractMarkdownSection(doc, {
+          fromMarker: '# hello',
+          afterMarker: '***'
+        })
+      ).toBe('content after divider\nmore content\n## bye')
+    })
+
+    it('uses the first matching afterMarker within the slice', () => {
+      const repeated = '# hello\nfirst\n***\nmiddle\n***\nlast\n## bye'
+
+      expect(
+        extractMarkdownSection(repeated, {
+          fromMarker: '# hello',
+          toMarker: '## bye',
+          afterMarker: '***'
+        })
+      ).toBe('middle\n***\nlast')
+    })
+
+    it('throws when afterMarker is not found within the section', () => {
+      expect(() =>
+        extractMarkdownSection(doc, {
+          fromMarker: '# hello',
+          toMarker: '## bye',
+          afterMarker: '---'
+        })
+      ).toThrow('After marker not found within section: ---')
+    })
+
+    it('works with matchMode contains', () => {
+      const annotated = '# hello\nintro\n<!-- divider -->\nthe body\n## bye'
+
+      expect(
+        extractMarkdownSection(annotated, {
+          fromMarker: '# hello',
+          toMarker: '## bye',
+          afterMarker: '<!-- divider -->',
+          matchMode: 'contains'
+        })
+      ).toBe('the body')
+    })
+  })
+
+  describe("matchMode: 'contains'", () => {
+    const doc = [
+      'Some intro <!-- start -->',
+      'Selected text',
+      'More content <!-- end -->',
+      'Ignored text'
+    ].join('\n')
+
+    it('matches a marker as a substring of a line', () => {
+      expect(
+        extractMarkdownSection(doc, {
+          fromMarker: '<!-- start -->',
+          toMarker: '<!-- end -->',
+          matchMode: 'contains'
+        })
+      ).toBe('Some intro <!-- start -->\nSelected text')
+    })
+
+    it('matches a plain string with no markdown syntax', () => {
+      const plain = 'begin here\nsome text\nend here\nmore text'
+
+      expect(
+        extractMarkdownSection(plain, {
+          fromMarker: 'begin',
+          toMarker: 'end',
+          matchMode: 'contains'
+        })
+      ).toBe('begin here\nsome text')
+    })
+
+    it('throws when the substring marker is not found', () => {
+      expect(() =>
+        extractMarkdownSection(doc, {
+          fromMarker: '<!-- missing -->',
+          matchMode: 'contains'
+        })
+      ).toThrow('Start marker not found: <!-- missing -->')
+    })
+
+    it('throws when the end marker occurs before the start marker', () => {
+      expect(() =>
+        extractMarkdownSection(doc, {
+          fromMarker: '<!-- end -->',
+          toMarker: '<!-- start -->',
+          matchMode: 'contains'
+        })
+      ).toThrow('End marker occurs before start marker.')
+    })
+  })
 })
 
 describe('renderMarkdown', () => {
@@ -139,8 +262,9 @@ describe('renderMarkdown', () => {
 
     expect(html).toContain('<h2 id="remote-heading">')
     expect(html).toContain(
-      '<a href="#remote-heading" class="heading-anchor" aria-label="Enlace a esta sección">#</a>Remote heading'
+      '<a href="#remote-heading" class="heading-anchor" aria-label="Enlace a esta sección"><svg'
     )
+    expect(html).toContain('class="heading-anchor-icon" aria-hidden="true"')
     expect(html).not.toContain('<h1')
   })
 

@@ -3,6 +3,8 @@ export interface RemoteSourceConfig {
   timeoutMs?: number | string
   start?: string
   end?: string
+  after?: string
+  matchMode?: 'line' | 'contains'
 }
 
 export interface RemoteMarkdownProps {
@@ -19,4 +21,6 @@ export interface RemoteMarkdownConfig {
   timeoutMs: number | string | undefined
   fromMarker: string | undefined
   toMarker: string | undefined
+  afterMarker: string | undefined
+  matchMode: 'line' | 'contains' | undefined
 }
