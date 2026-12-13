@@ -42,18 +42,18 @@ The landing page at `/` links to the two main sections of the guide. Each
 remote Markdown source is selected in the page frontmatter and passed to the
 rendering components.
 
-| Route | Purpose | Remote source keys |
-| --- | --- | --- |
-| `/` | Landing page with cards for the guide and platforms | none |
-| `/guia` | Device setup guide and link to the platforms page | `sports_top` |
-| `/plataformas` | Official sports platforms and link to the errors page | `sports_center` |
-| `/errores` | Common playback and streaming errors | `sports_bottom` |
-| `/adblocker` | Ad-blocker notes and beginner content | `adblocker`, `beginners` |
-| `/vpn` | VPN guidance | `vpn` |
-| `/tempmail` | Temporary email guidance | `tempmail` |
-| `/emailaliasing` | Email alias guidance | `emailaliasing` |
-| `/health` | Lightweight JSON health check | none |
-| `/robots.txt`, `/sitemap.xml` | SEO files generated from `SITE_URL` | none |
+| Route                         | Purpose                                               | Remote source keys       |
+| ----------------------------- | ----------------------------------------------------- | ------------------------ |
+| `/`                           | Landing page with cards for the guide and platforms   | none                     |
+| `/guia`                       | Device setup guide and link to the platforms page     | `sports_top`             |
+| `/plataformas`                | Official sports platforms and link to the errors page | `sports_center`          |
+| `/errores`                    | Common playback and streaming errors                  | `sports_bottom`          |
+| `/adblocker`                  | Ad-blocker notes and beginner content                 | `adblocker`, `beginners` |
+| `/vpn`                        | VPN guidance                                          | `vpn`                    |
+| `/tempmail`                   | Temporary email guidance                              | `tempmail`               |
+| `/emailaliasing`              | Email alias guidance                                  | `emailaliasing`          |
+| `/health`                     | Lightweight JSON health check                         | none                     |
+| `/robots.txt`, `/sitemap.xml` | SEO files generated from `SITE_URL`                   | none                     |
 
 The `404.astro` page is rendered for unknown routes. All public content routes
 are included in the generated sitemap.
@@ -162,14 +162,14 @@ value requires a `url`; the optional fields are `timeoutMs`, `start`, `end`,
 REMOTE_SOURCES='{"sports_top":{"url":"https://sports.example/content.md","timeoutMs":8000,"start":"## 1.","end":"## 2.","after":"######","matchMode":"contains"},"news":{"url":"https://news.example/content.md"}}'
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `url` | Required. HTTP(S) URL of the Markdown document. |
-| `timeoutMs` | Request timeout in milliseconds. Defaults to `10000`; unset, invalid, or non-positive values use the default. |
-| `start` | First marker line of the selected section. The line is included. |
-| `end` | First marker line after `start` that ends the section. The line is excluded. |
-| `after` | After the `start`/`end` slice is selected, discards everything up to and including the first matching line inside that slice. |
-| `matchMode` | `"line"` (default) or `"contains"`. Selects how all three markers are matched. |
+| Field       | Meaning                                                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `url`       | Required. HTTP(S) URL of the Markdown document.                                                                               |
+| `timeoutMs` | Request timeout in milliseconds. Defaults to `10000`; unset, invalid, or non-positive values use the default.                 |
+| `start`     | First marker line of the selected section. The line is included.                                                              |
+| `end`       | First marker line after `start` that ends the section. The line is excluded.                                                  |
+| `after`     | After the `start`/`end` slice is selected, discards everything up to and including the first matching line inside that slice. |
+| `matchMode` | `"line"` (default) or `"contains"`. Selects how all three markers are matched.                                                |
 
 Source identifiers must start with a letter and contain only letters, numbers,
 or underscores. Pages resolve this configuration on the server; the component
@@ -213,7 +213,7 @@ For example, with this document:
 
 Intro text
 
-***
+---
 
 Content to render
 

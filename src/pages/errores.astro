@@ -4,8 +4,11 @@ import BottomSection from '@components/BottomSection.astro'
 import { loadPageContent } from '@lib/remote-content.js'
 
 const title = 'Errores en retransmisiones | Deportes en casa'
-const description = 'Soluciones a los errores más comunes que pueden ocurrir durante una retransmisión deportiva en directo.'
-const bottomContent = await loadPageContent('sports_bottom', Astro, { updateResponse: false })
+const description =
+  'Soluciones a los errores más comunes que pueden ocurrir durante una retransmisión deportiva en directo.'
+const bottomContent = await loadPageContent('sports_bottom', Astro, {
+  updateResponse: false
+})
 ---
 
 <Layout title={title} description={description}>

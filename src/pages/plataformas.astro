@@ -5,8 +5,11 @@ import { loadPageContent } from '@lib/remote-content.js'
 import ContentSection from '@components/ContentSection.astro'
 
 const title = 'Plataformas oficiales | Deportes en casa'
-const description = 'Consulta las principales plataformas oficiales para ver retransmisiones deportivas en directo.'
-const centerContent = await loadPageContent('sports_center', Astro, { updateResponse: false })
+const description =
+  'Consulta las principales plataformas oficiales para ver retransmisiones deportivas en directo.'
+const centerContent = await loadPageContent('sports_center', Astro, {
+  updateResponse: false
+})
 ---
 
 <Layout title={title} description={description}>
