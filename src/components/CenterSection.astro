@@ -2,11 +2,10 @@
 import RemoteMarkdown from '@components/RemoteMarkdown.astro'
 
 interface Props {
-  /** Result of loadPageContent(), loaded in the page frontmatter. */
-  content: { html: string; error: string }
+  source: string
 }
 
-const { content } = Astro.props
+const { source } = Astro.props
 ---
 
-<RemoteMarkdown content={content} />
+<RemoteMarkdown source={source} label="Contenido central" />
