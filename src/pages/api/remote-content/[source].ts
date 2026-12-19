@@ -1,17 +1,21 @@
-import type { APIRoute } from 'astro'
 import { loadPageContent } from '@lib/remote-content.js'
+import type { APIRoute } from 'astro'
 
 export const prerender = false
 
 export const GET: APIRoute = async ({ params }) => {
   const source = params.source ?? ''
-  const content = await loadPageContent(source, {
-    response: {
-      headers: new Headers()
+  const content = await loadPageContent(
+    source,
+    {
+      response: {
+        headers: new Headers()
+      }
+    },
+    {
+      updateResponse: false
     }
-  }, {
-    updateResponse: false
-  })
+  )
 
   const hasError = Boolean(content.error)
   return new Response(JSON.stringify(content), {
