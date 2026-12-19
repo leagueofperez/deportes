@@ -40,11 +40,14 @@ const { source, label = 'Contenido remoto' } = Astro.props
       <span>Cargando contenido…</span>
     </div>`
 
-  async function loadRemoteContent(section, { retry = false } = {}) {
+  async function loadRemoteContent(
+    section: HTMLElement,
+    { retry = false }: { retry?: boolean } = {}
+  ): Promise<void> {
     const source = section.dataset.source
     const state = section.dataset.remoteState
 
-    if (!source || state === 'loading' && section.dataset.remoteRequest === 'active') return
+    if (!source || (state === 'loading' && section.dataset.remoteRequest === 'active')) return
     if (state === 'loaded' && !retry) return
 
     section.dataset.remoteState = 'loading'
@@ -55,7 +58,7 @@ const { source, label = 'Contenido remoto' } = Astro.props
 
     try {
       const response = await fetch(`/api/remote-content/${encodeURIComponent(source)}`)
-      const content = await response.json()
+      const content: { html?: string; error?: string } = await response.json()
 
       if (!response.ok || content.error) {
         throw new Error(content.error || 'No se ha podido cargar el contenido remoto.')
@@ -64,7 +67,7 @@ const { source, label = 'Contenido remoto' } = Astro.props
       // Build the complete result off-DOM, then swap it in one operation.
       const article = document.createElement('article')
       article.className = 'markdown-content'
-      article.innerHTML = content.html
+      article.innerHTML = content.html ?? ''
       section.replaceChildren(article)
       section.dataset.remoteState = 'loaded'
     } catch (error) {
@@ -94,7 +97,7 @@ const { source, label = 'Contenido remoto' } = Astro.props
     }
   }
 
-  document.querySelectorAll('[data-remote-markdown]').forEach((section) => {
+  document.querySelectorAll<HTMLElement>('[data-remote-markdown]').forEach((section) => {
     loadRemoteContent(section)
   })
 
@@ -103,11 +106,11 @@ const { source, label = 'Contenido remoto' } = Astro.props
     document.documentElement.dataset.remoteMarkdownRetryHandler = 'registered'
     document.addEventListener('click', (event) => {
       const retryButton = event.target instanceof Element
-        ? event.target.closest('[data-remote-retry]')
+        ? event.target.closest<HTMLElement>('[data-remote-retry]')
         : null
       if (!retryButton) return
 
-      const section = retryButton.closest('[data-remote-markdown]')
+      const section = retryButton.closest<HTMLElement>('[data-remote-markdown]')
       if (section) loadRemoteContent(section, { retry: true })
     })
   }
