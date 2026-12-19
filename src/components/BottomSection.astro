@@ -1,17 +1,11 @@
 ---
 import RemoteMarkdown from '@components/RemoteMarkdown.astro'
-// import LocalMarkdown from "@components/LocalMarkdown.astro";
-// import markdown from "@docs/bottomsection.mdx?raw";
 
 interface Props {
-  content: { html: string; error: string }
+  source: string
 }
 
-const { content } = Astro.props
+const { source } = Astro.props
 ---
 
-<RemoteMarkdown content={content} />
-
-<!--
-  <LocalMarkdown markdown={markdown} />
--->
+<RemoteMarkdown source={source} label="Contenido inferior" />

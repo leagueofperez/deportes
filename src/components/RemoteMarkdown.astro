@@ -1,25 +1,99 @@
 ---
-import type { RenderedContent } from '@app-types/types'
-
 interface Props {
-  content: RenderedContent
+  source: string
+  label?: string
 }
 
-const { content } = Astro.props
+const { source, label = 'Contenido remoto' } = Astro.props
 ---
 
-{content.error ? (
-  <section
-    class="min-h-[240px] p-5 sm:p-8 lg:p-10"
-    aria-label="Contenido remoto"
-  >
-    <p class="text-slate-500 dark:text-slate-400">{content.error}</p>
-  </section>
-) : (
-  <section
-    class="min-h-[240px] p-5 sm:p-8 lg:p-10"
-    aria-label="Contenido remoto"
-  >
-    <article class="markdown-content" set:html={content.html} />
-  </section>
-)}
+<section
+  class="min-h-[240px] p-5 sm:p-8 lg:p-10"
+  aria-label={label}
+  aria-busy="true"
+  data-remote-markdown
+  data-source={source}
+>
+  <div class="flex min-h-[200px] items-center justify-center gap-3 text-slate-500 dark:text-slate-400" role="status">
+    <svg
+      class="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400"
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+    </svg>
+    <span>Cargando contenido…</span>
+  </div>
+</section>
+
+<script>
+  const loadingMarkup = `
+    <div class="flex min-h-[200px] items-center justify-center gap-3 text-slate-500 dark:text-slate-400" role="status">
+      <svg class="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+      </svg>
+      <span>Cargando contenido…</span>
+    </div>`
+
+  async function loadRemoteContent(section) {
+    const source = section.dataset.source
+    if (!source) return
+
+    section.setAttribute('aria-busy', 'true')
+    section.innerHTML = loadingMarkup
+
+    try {
+      const response = await fetch(`/api/remote-content/${encodeURIComponent(source)}`)
+      const content = await response.json()
+
+      if (!response.ok || content.error) {
+        throw new Error(content.error || 'No se ha podido cargar el contenido remoto.')
+      }
+
+      const article = document.createElement('article')
+      article.className = 'markdown-content'
+      article.innerHTML = content.html
+      section.replaceChildren(article)
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : 'No se ha podido cargar el contenido remoto.'
+
+      const wrapper = document.createElement('div')
+      wrapper.className = 'flex min-h-[200px] flex-col items-center justify-center gap-3 text-center'
+
+      const paragraph = document.createElement('p')
+      paragraph.className = 'text-slate-500 dark:text-slate-400'
+      paragraph.textContent = message
+
+      const retry = document.createElement('button')
+      retry.type = 'button'
+      retry.dataset.remoteRetry = ''
+      retry.className = 'rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
+      retry.textContent = 'Reintentar'
+
+      wrapper.append(paragraph, retry)
+      section.replaceChildren(wrapper)
+    } finally {
+      section.setAttribute('aria-busy', 'false')
+    }
+  }
+
+  document.querySelectorAll('[data-remote-markdown]').forEach((section) => {
+    loadRemoteContent(section)
+  })
+
+  document.addEventListener('click', (event) => {
+    const retry = event.target instanceof Element
+      ? event.target.closest('[data-remote-retry]')
+      : null
+    if (!retry) return
+
+    const section = retry.closest('[data-remote-markdown]')
+    if (section) loadRemoteContent(section)
+  })
+</script>

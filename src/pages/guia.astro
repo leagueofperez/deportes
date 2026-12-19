@@ -2,18 +2,14 @@
 import Layout from '@layouts/Layout.astro'
 import TopSection from '@components/TopSection.astro'
 import ContentSection from '@components/ContentSection.astro'
-import { loadPageContent } from '@lib/remote-content.js'
 
 const title = 'Guía | Deportes en casa'
 const description =
   'Configura tu dispositivo para disfrutar de las retransmisiones deportivas en plataformas oficiales.'
-const topContent = await loadPageContent('sports_top', Astro, {
-  updateResponse: false
-})
 ---
 
 <Layout title={title} description={description}>
-  <TopSection content={topContent} />
+  <TopSection source="sports_top" />
   <hr class="mb-6 border-slate-200 dark:border-slate-700" />
   <ContentSection
     id="reproducir-contenido"

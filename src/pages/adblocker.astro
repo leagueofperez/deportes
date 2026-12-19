@@ -1,14 +1,9 @@
 ---
 import Layout from '@layouts/Layout.astro'
 import RemoteMarkdown from '@components/RemoteMarkdown.astro'
-import { loadPageContent } from '@lib/remote-content.js'
 
 export const prerender = false
 
-const adblocker = await loadPageContent('adblocker', Astro)
-const beginners = await loadPageContent('beginners', Astro, {
-  updateResponse: false
-})
 const title = 'Bloqueador de anuncios | Deportes en casa'
 const description =
   'Notas sobre bloqueadores de anuncios al ver retransmisiones deportivas en plataformas oficiales.'
@@ -18,6 +13,6 @@ const description =
   <h1 class="px-5 pt-5 text-3xl font-bold tracking-tight text-slate-900 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10 dark:text-slate-100">
     Bloqueadores de anuncios y retransmisiones oficiales
   </h1>
-  <RemoteMarkdown content={adblocker} />
-  <RemoteMarkdown content={beginners} />
+  <RemoteMarkdown source="adblocker" />
+  <RemoteMarkdown source="beginners" />
 </Layout>
