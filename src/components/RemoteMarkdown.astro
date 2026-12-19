@@ -12,6 +12,7 @@ const { source, label = 'Contenido remoto' } = Astro.props
   aria-label={label}
   aria-busy="true"
   data-remote-markdown
+  data-remote-state="loading"
   data-source={source}
 >
   <div class="flex min-h-[200px] items-center justify-center gap-3 text-slate-500 dark:text-slate-400" role="status">
@@ -39,12 +40,18 @@ const { source, label = 'Contenido remoto' } = Astro.props
       <span>Cargando contenido…</span>
     </div>`
 
-  async function loadRemoteContent(section) {
+  async function loadRemoteContent(section, { retry = false } = {}) {
     const source = section.dataset.source
-    if (!source) return
+    const state = section.dataset.remoteState
 
+    if (!source || state === 'loading' && section.dataset.remoteRequest === 'active') return
+    if (state === 'loaded' && !retry) return
+
+    section.dataset.remoteState = 'loading'
+    section.dataset.remoteRequest = 'active'
     section.setAttribute('aria-busy', 'true')
-    section.innerHTML = loadingMarkup
+    section.replaceChildren()
+    section.insertAdjacentHTML('afterbegin', loadingMarkup)
 
     try {
       const response = await fetch(`/api/remote-content/${encodeURIComponent(source)}`)
@@ -54,10 +61,12 @@ const { source, label = 'Contenido remoto' } = Astro.props
         throw new Error(content.error || 'No se ha podido cargar el contenido remoto.')
       }
 
+      // Build the complete result off-DOM, then swap it in one operation.
       const article = document.createElement('article')
       article.className = 'markdown-content'
       article.innerHTML = content.html
       section.replaceChildren(article)
+      section.dataset.remoteState = 'loaded'
     } catch (error) {
       const message = error instanceof Error
         ? error.message
@@ -70,15 +79,17 @@ const { source, label = 'Contenido remoto' } = Astro.props
       paragraph.className = 'text-slate-500 dark:text-slate-400'
       paragraph.textContent = message
 
-      const retry = document.createElement('button')
-      retry.type = 'button'
-      retry.dataset.remoteRetry = ''
-      retry.className = 'rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
-      retry.textContent = 'Reintentar'
+      const retryButton = document.createElement('button')
+      retryButton.type = 'button'
+      retryButton.dataset.remoteRetry = ''
+      retryButton.className = 'rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
+      retryButton.textContent = 'Reintentar'
 
-      wrapper.append(paragraph, retry)
+      wrapper.append(paragraph, retryButton)
       section.replaceChildren(wrapper)
+      section.dataset.remoteState = 'error'
     } finally {
+      section.dataset.remoteRequest = 'idle'
       section.setAttribute('aria-busy', 'false')
     }
   }
@@ -87,13 +98,17 @@ const { source, label = 'Contenido remoto' } = Astro.props
     loadRemoteContent(section)
   })
 
-  document.addEventListener('click', (event) => {
-    const retry = event.target instanceof Element
-      ? event.target.closest('[data-remote-retry]')
-      : null
-    if (!retry) return
+  // Avoid registering duplicate delegated handlers during Astro dev/HMR.
+  if (!document.documentElement.dataset.remoteMarkdownRetryHandler) {
+    document.documentElement.dataset.remoteMarkdownRetryHandler = 'registered'
+    document.addEventListener('click', (event) => {
+      const retryButton = event.target instanceof Element
+        ? event.target.closest('[data-remote-retry]')
+        : null
+      if (!retryButton) return
 
-    const section = retry.closest('[data-remote-markdown]')
-    if (section) loadRemoteContent(section)
-  })
+      const section = retryButton.closest('[data-remote-markdown]')
+      if (section) loadRemoteContent(section, { retry: true })
+    })
+  }
 </script>
